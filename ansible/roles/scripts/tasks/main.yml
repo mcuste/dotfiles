@@ -12,3 +12,5 @@
     managed_files_entries:
       - path: ".local/bin/fetch-prs.sh"
         mode: "0755"
+      - path: ".local/bin/cargo-clean-all.sh"
+        mode: "0755"
