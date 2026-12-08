@@ -28,5 +28,4 @@ terminal_tools_packages:
   - lazygit
   - d2
   - pandoc
-  - stow
   - vhs
