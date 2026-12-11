@@ -43,7 +43,3 @@ setopt AUTO_CD AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT
 (( $+commands[starship] )) && eval "$(starship init zsh)"
 (( $+commands[fzf] )) && eval "$(fzf --zsh)"
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
-
-autoload -Uz add-zsh-hook
-add-zsh-hook chpwd _update_cargo_target_dir
-_update_cargo_target_dir

@@ -34,7 +34,6 @@ languages_common_packages:
   - cargo-deny
   - cargo-nextest
   - taplo
-  - sccache
   - ruff
   - pyright
   - node
@@ -65,6 +64,7 @@ languages_rust_components:
   - rustfmt
   - clippy
 languages_cargo_tools:
+  - kache
   - cargo-machete
   - cargo-insta
   - cargo-zigbuild

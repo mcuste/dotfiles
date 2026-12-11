@@ -13,14 +13,3 @@ end
 if type -q zoxide
     zoxide init fish | source
 end
-
-# Worktrees share the repository's Cargo build output.
-function _update_cargo_target_dir --on-variable PWD
-    if set -l common_dir (command git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
-        set -gx CARGO_TARGET_DIR "$common_dir/cargo-target"
-    else
-        set -e CARGO_TARGET_DIR
-    end
-end
-
-_update_cargo_target_dir

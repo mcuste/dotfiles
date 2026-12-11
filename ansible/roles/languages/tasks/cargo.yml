@@ -16,6 +16,7 @@
       - --root
       - "{{ languages_cargo_home }}"
       - "{{ languages_cargo_tool }}"
+  environment: "{{ {'RUSTC_WRAPPER': ''} if languages_cargo_tool == 'kache' else {} }}"
   when:
     - languages_state == 'present'
     - languages_cargo_command.rc != 0
