@@ -22,7 +22,7 @@
 
 - name: Link configuration from the persistent checkout
   ansible.builtin.file:
-    src: "{{ dotfiles_checkout }}/ansible/roles/{{ managed_files_owner }}/files/{{ managed_file.path }}"
+    src: "{{ managed_file_source }}"
     path: "{{ dotfiles_home }}/{{ managed_file.path }}"
     state: link
   when:
@@ -45,7 +45,7 @@
     that:
       - >-
         (managed_file_target.stat.islnk | default(false) and
-         managed_file_target.stat.lnk_source == dotfiles_checkout + '/ansible/roles/' + managed_files_owner + '/files/' + managed_file.path)
+         managed_file_target.stat.lnk_source == managed_file_source)
         or
         (managed_file.template | default(false) | bool and
          managed_file_target.stat.isreg | default(false) and

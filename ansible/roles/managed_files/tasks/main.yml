@@ -6,6 +6,8 @@
 
 - name: Manage owned configuration files
   ansible.builtin.include_tasks: entry.yml
+  vars:
+    managed_file_source: "{{ dotfiles_checkout }}/{{ managed_file.source | default('ansible/roles/' ~ managed_files_owner ~ '/files/' ~ managed_file.path) }}"
   loop: "{{ managed_files_entries }}"
   loop_control:
     loop_var: managed_file
