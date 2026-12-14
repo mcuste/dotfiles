@@ -74,8 +74,8 @@ A valid graph alone does not prove that coverage or CI speed stayed the same.
 
 ### Verdict
 
-Return a summary of at most two sentences and one verdict per PR. Use the most
-serious finding. For each distinct issue introduced by the PR, give a changed
+Have each agent use the report format below, even for one PR. Base the verdict
+on the most serious finding. For each distinct issue introduced by the PR, give a changed
 `file:line`, the triggering scenario and the concrete impact. Exclude style
 preferences, pre-existing problems and speculation.
 
@@ -88,26 +88,41 @@ preferences, pre-existing problems and speculation.
 
 ## 3. Report
 
-Show one compact block per PR, sorted by verdict (`needs a look` first):
+Show the full report to the user before opening the approval prompt, even for
+one PR. Agent completion messages and approval options do not replace it.
+Use one Markdown section per PR, `needs a look` first, then `minor nits`, then
+`looks good`. Render this format without a code fence:
 
-```
-#33400 [musym] Move the publication audit into a script…  (mcaccin · direct · +231 −35)
-Graphite: https://app.graphite.dev/github/pr/recogni/rock/33400
-Plumbers files: ci/cpp.josh.hcl, ci/workspaces/musym/workspace.josh
-Summary: <1–2 sentences>
-Verdict: looks good | minor nits | needs a look
-- <file:line: trigger and impact, or Review gap: missing evidence> (only if any)
+```markdown
+### [#<number>](<graphite_url>) <short title describing the change>
+<author> · <direct or team> · +<additions> −<deletions> · **<verdict>**
+
+**What:** <What changes for users, developers or CI?>
+**Why:** <What problem does this solve, or what was missing before?>
+**How:** <What does the PR change to achieve that?>
+
+**Finding:** `file:line` <When does the problem occur and what happens?>
+**Review gap:** <What could not be checked and why?>
 ```
 
-Mark drafts with `DRAFT`. Keep it short: no preamble, and no restating of the
-process.
+Mark drafts `DRAFT` beside the title. Explain the PR as a whole before the
+review findings. Give just enough context to understand the old behavior.
+Use one short sentence per label. Omit unsupported motives, empty fields and
+repeated details. List multiple findings as bullets. Mention files only where
+they clarify the change or locate a finding.
+
+Use simple, direct language. Name the action and its effect, not the review
+process. Use established project terms and exact code names. Explain unfamiliar
+terms in plain words when needed. Do not invent labels for components.
+If a dependency or execution order is clearer visually, replace the **How**
+sentence with a small Mermaid diagram. Skip diagrams for simple changes.
 
 ## 4. Approve what the user picks
 
-Then ask with `AskUserQuestion` (`multiSelect: true`) which PRs to approve. List
-each PR that is not a draft as an option labeled `#<n>`, with its verdict in the
-description. The user can pick none and check the PRs manually through the
-Graphite links.
+After showing the report, use the client's multi-select prompt to ask which
+PRs to approve. Label each non-draft option `#<n> <short title>` and give its
+verdict and main concern in one line. Allow no selection. Skip the prompt if
+all PRs are drafts.
 
 Approve only the PRs the user selected, one by one:
 
