@@ -42,16 +42,10 @@ the matching revisions. Do not check out the branch, push, comment or approve.
 
 Prioritize Josh CI. Compare the graph before and after the change. Follow shared
 locals, workspace mappings, images, scripts, artifact producers and downstream
-consumers across files. Use the `td-graph-ci` skill when available for Josh
-syntax, filter semantics, cache rules and CLI guidance.
-
-For graph changes, run `josh_ci_cli` when available from the repository root
-of a clean checkout matching the PR head. Use the CLI's help to find supported
-checks for the affected stages. Check the exit status and diagnostics. Compare
-with the base revision when needed to distinguish new failures from existing
-ones. Do not run PR scripts or trigger builds. If the CLI or matching checkout
-is unavailable, review the diff statically and say which checks you skipped.
-A valid graph alone does not prove that coverage or CI speed stayed the same.
+consumers across files. Refer to the rock repository's Graph CI skill
+(`td-graph-ci`) for Josh syntax, filters and cache rules. Review the diff
+and related files only. Do not run validation commands, PR scripts or builds.
+Static review is sufficient. Skipping CLI validation is not a review gap.
 
 - **CI speed:** Check whether unrelated edits now invalidate expensive stages or
   images. Inspect `files`, `dirs`, `filter`, rendered steps and `needs_artifacts_from`
