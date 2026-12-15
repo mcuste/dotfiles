@@ -1,129 +1,67 @@
 ---
 name: plumbers-review
-description: Use when the user asks which PRs wait on their review, to go through their review queue, or to review the PRs requested from them or from rock-plumbers in recogni/rock. Fetches the queue with a script, reviews the rock-plumbers-owned files of each PR, gives a very short summary per PR with Graphite links, and approves only the PRs the user picks.
+description: Review open recogni/rock PRs waiting on the user or rock-plumbers. Summarize each PR and approve only those the user selects.
 ---
 
 # Plumbers review queue
 
-Review the open `recogni/rock` PRs that wait on the user: those requesting them by
-name, and those requesting `rock-plumbers` without naming another team member.
-PRs the user already approved are left out.
+## Fetch the queue
 
-## 1. Fetch the queue
+- Use the session scratchpad. Override `--team` or `--repo` only if asked.
+- Include direct requests and team requests with no other team member named. Skip PRs the user approved.
+- If `prs` is empty, say so and stop.
 
 ```bash
 python3 -I ~/.claude/skills/plumbers-review/scripts/fetch_prs.py --out-dir <scratchpad>/plumbers-review
 ```
 
-Use the session scratchpad for `--out-dir`. Pass `--team` or `--repo` only if the
-user names another team or repo. Stdout is JSON: `prs[]`, each with `number`, `title`, `author`,
-`draft`, `reason` (`direct` or `team`), `github_url`, `graphite_url`, `size`,
-`team_owned_files` and `team_owned_diff`, the path to a file holding the patches of
-those files only. Ownership follows `.github/CODEOWNERS` on the PR's base branch,
-where the last matching rule wins.
+## Review each PR
 
-If `prs` is empty, say so and stop.
+- Run one agent per PR in parallel. Give each agent the PR record, checks and report format below.
+- Read `gh pr view <n> -R recogni/rock`, `team_owned_diff` and `gh pr diff <n> -R recogni/rock`.
+- Check every file in `team_owned_files`, new or existing. Also check every changed `*.josh.hcl` and `*.josh` file.
+- If no files belong to rock-plumbers, review the whole PR and say so.
+- Compare the base and head revisions. Follow affected callers and dependencies. Use `~/Projects/recogni/rock` only at matching revisions.
+- Read only. Do not check out branches, run PR code, build, push, comment or approve during review.
 
-## 2. Review each PR
+## Checks
 
-Start one review agent per PR in parallel. Give each agent the PR number, title,
-author, `team_owned_files`, `team_owned_diff` and the review criteria below.
+- Start with Josh CI. Refer to rock's `td-graph-ci` skill for syntax, filters and caching. No CLI validation is needed.
+- Compare stages before and after. Follow shared settings, workspace mappings, images, scripts and artifacts across files.
+- **CI speed:** Check `files`, `dirs`, `filter`, rendered steps and `needs_artifacts_from`. Which unrelated edits now force rebuilds or reruns?
+- Check for duplicate jobs, extra variants, lost parallelism, large transfers and waits for runners. Distinguish extra work from longer waits. Do not guess timings or cut coverage.
+- **CI correctness:** Check inputs, paths, shell variables, stage order and artifact versions. Check branch, tag and parameter rules. Required tests must run. Failures must stop the build. Publish only when intended.
+- **Correctness:** Check for wrong results, broken callers and other bugs in every reviewed file.
+- **Reliability:** Check for races, flaky tests, timeouts, unsafe retries and partial updates.
+- **Security:** Check permissions and untrusted inputs to privileged jobs. Check logs, caches and artifacts for leaks or unsafe reuse. Never show secret values.
 
-Read the owned diff and `gh pr view <n> -R recogni/rock` for intent. Check
-`gh pr diff <n> -R recogni/rock --name-only` for other Josh changes. Review all
-changed `*.josh.hcl` and `*.josh` files and all plumbers-owned changes. If no
-files are team-owned, review the whole PR and say so.
+## Report
 
-Use the full PR diff and relevant files at the PR's base and head revisions to
-trace effects beyond the changed lines. Use `~/Projects/recogni/rock` only at
-the matching revisions. Do not check out the branch, push, comment or approve.
-
-### Review criteria
-
-Prioritize Josh CI. Compare the graph before and after the change. Follow shared
-locals, workspace mappings, images, scripts, artifact producers and downstream
-consumers across files. Refer to the rock repository's Graph CI skill
-(`td-graph-ci`) for Josh syntax, filters and cache rules. Review the diff
-and related files only. Do not run validation commands, PR scripts or builds.
-Static review is sufficient. Skipping CLI validation is not a review gap.
-
-- **CI speed:** Check whether unrelated edits now invalidate expensive stages or
-  images. Inspect `files`, `dirs`, `filter`, rendered steps and `needs_artifacts_from`
-  (the producer's cache key propagates even if its output is identical). Look for
-  duplicate jobs, unnecessary matrix expansion, lost parallelism, excess artifact
-  transfers and contention for scarce runners. Name the triggering change and the
-  extra work. Distinguish extra compute from a longer critical path. Do not guess
-  timings or recommend dropping required inputs or coverage.
-- **CI correctness:** Verify that each stage and image checks out the inputs it
-  uses. Trace branch, tag and parameter conditions through build membership and
-  parallel groups. Check that required tests run, failures fail the build, and
-  publish steps run only when intended. Check dependency order, artifact paths
-  and variants, working directories and HCL versus shell interpolation.
-- **Correctness and reliability:** Across the reviewed changes, trace affected
-  callers and failure paths. Check for wrong outputs, incompatible interfaces,
-  races, flaky ordering, timeouts, unsafe retries and partial updates.
-- **Security:** Check whether untrusted PR inputs reach privileged steps, whether
-  permissions expand, and whether logs, artifacts or caches expose secrets or
-  allow untrusted outputs into trusted builds. Never include secret values.
-
-### Verdict
-
-Have each agent use the report format below, even for one PR. Base the verdict
-on the most serious finding. For each distinct issue introduced by the PR, give a changed
-`file:line`, the triggering scenario and the concrete impact. Exclude style
-preferences, pre-existing problems and speculation.
-
-- `needs a look`: A demonstrated correctness, reliability or security problem,
-  or a material CI cost or latency regression. Also use this if missing evidence
-  prevents a key check. Label that `Review gap` and state what could not be
-  verified, not a suspected bug.
-- `minor nits`: Only small, actionable inefficiencies with no material impact.
-- `looks good`: Review complete with no actionable findings.
-
-## 3. Report
-
-Show the full report to the user before opening the approval prompt, even for
-one PR. Agent completion messages and approval options do not replace it.
-Use one Markdown section per PR, `needs a look` first, then `minor nits`, then
-`looks good`. Render this format without a code fence:
+- Show the report before asking for approval, even for one PR. Use one section per PR. Mark drafts `DRAFT`.
+- Use plain words and short bullets. Keep exact code names. Do not invent terms.
+- Explain the whole PR first. Use one short sentence each for What, How and Why. If the reason is unclear, say so.
+- Add a small diagram only if it makes the order of steps clearer.
+- Give each issue or nit its own bullet. Add context only when needed to explain the impact.
+- Report only problems the PR introduces or makes worse. Skip guesses and style preferences. Omit empty bullets.
+- Use the most serious verdict. Sort PRs in this order:
+  - **needs a look:** A bug, reliability or security risk, significant CI slowdown or cost increase, or missing evidence for a key check.
+  - **minor nits:** Only small, avoidable inefficiencies.
+  - **looks good:** All checks complete. No issues found.
 
 ```markdown
-### [#<number>](<graphite_url>) <short title describing the change>
+### [#<number>](<graphite_url>) <short title>
 <author> · <direct or team> · +<additions> −<deletions> · **<verdict>**
 
-**What:** <What changes for users, developers or CI?>
-**Why:** <What problem does this solve, or what was missing before?>
-**How:** <What does the PR change to achieve that?>
-
-**Finding:** `file:line` <When does the problem occur and what happens?>
-**Review gap:** <What could not be checked and why?>
+- **What:** <What changes?>
+- **How:** <How does it work?>
+- **Why:** <What problem does it solve?>
+- **Issue:** `file:line` <When does it fail? What happens?>
+- **Nit:** `file:line` <What small change would help?>
+- **Review gap:** <What could not be checked and why?>
 ```
 
-Mark drafts `DRAFT` beside the title. Explain the PR as a whole before the
-review findings. Give just enough context to understand the old behavior.
-Use one short sentence per label. Omit unsupported motives, empty fields and
-repeated details. List multiple findings as bullets. Mention files only where
-they clarify the change or locate a finding.
+## Approve
 
-Use simple, direct language. Name the action and its effect, not the review
-process. Use established project terms and exact code names. Explain unfamiliar
-terms in plain words when needed. Do not invent labels for components.
-If a dependency or execution order is clearer visually, replace the **How**
-sentence with a small Mermaid diagram. Skip diagrams for simple changes.
-
-## 4. Approve what the user picks
-
-After showing the report, use the client's multi-select prompt to ask which
-PRs to approve. Label each non-draft option `#<n> <short title>` and give its
-verdict and main concern in one line. Allow no selection. Skip the prompt if
-all PRs are drafts.
-
-Approve only the PRs the user selected, one by one:
-
-```bash
-gh pr review <n> -R recogni/rock --approve
-```
-
-Never approve without that explicit selection, and never post comments or request
-changes unless the user asks. Afterwards, list which approvals succeeded. Merging
-goes through the Graphite merge queue and is not part of this skill.
+- Offer non-draft PRs in a multi-select prompt. Show `#<n> <title>`, verdict and main concern. Allow none. Skip the prompt if all are drafts.
+- Approve only explicit selections, one at a time: `gh pr review <n> -R recogni/rock --approve`.
+- Report successes and failures. Never merge. Comment or request changes only if asked.
