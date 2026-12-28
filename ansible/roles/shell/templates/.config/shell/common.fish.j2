@@ -2,6 +2,10 @@
 set -gx {{ name }} "{{ value }}"
 {% endfor %}
 
+if test "$HERDR_ENV" = 1; and not set -q PI_FORCE_IMAGE_PROTOCOL
+    set -gx PI_FORCE_IMAGE_PROTOCOL kitty
+end
+
 {% for path in shell_paths | reverse if path %}
 fish_add_path --path "{{ path }}"
 {% endfor %}

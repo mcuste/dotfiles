@@ -2,6 +2,10 @@
 export {{ name }}="{{ value }}"
 {% endfor %}
 
+if [ "${HERDR_ENV:-}" = 1 ] && [ -z "${PI_FORCE_IMAGE_PROTOCOL+x}" ]; then
+  export PI_FORCE_IMAGE_PROTOCOL=kitty
+fi
+
 {% for path in shell_paths | reverse if path %}
 case ":$PATH:" in
   *:"{{ path }}":*) ;;
