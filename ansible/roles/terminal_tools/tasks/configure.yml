@@ -5,6 +5,8 @@
     managed_files_owner: terminal_tools
     managed_files_state: "{{ terminal_tools_state }}"
     managed_files_entries:
+      - path: ".config/lazygit/config.yml"
+        mode: "0644"
       - path: ".config/yazi/Catppuccin-mocha.tmTheme"
         mode: "0644"
       - path: ".config/yazi/theme.toml"
