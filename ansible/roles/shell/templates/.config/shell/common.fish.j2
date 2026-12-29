@@ -7,7 +7,7 @@ if test "$HERDR_ENV" = 1; and not set -q PI_FORCE_IMAGE_PROTOCOL
 end
 
 {% for path in shell_paths | reverse if path %}
-fish_add_path --path "{{ path }}"
+fish_add_path --path{% if path == '$HOME/.local/bin' %} --move{% endif %} "{{ path }}"
 {% endfor %}
 
 if status is-interactive

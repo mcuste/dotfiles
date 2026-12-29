@@ -12,6 +12,7 @@ This skill helps you work with Jujutsu, a Git-compatible VCS with mutable commit
 ## Rules
 
 - Change commits only with jj. Never use `git commit`, `git rebase`, `gt modify`, `gt sync`, `gt restack` or `gt reorder`.
+- Never add Claude annotations to commits or PRs. If jj refuses to push a commit because it is private, remove them with `jj desc`.
 - Push or submit only when the user asks. Never push or submit with conflicts.
 - If a repo has no `.jj`, ask before setting it up.
 - Use Graphite only to publish PRs in work repos. A repo is a work repo if a remote URL contains `recogni` or `tensordyne`. Check with `jj git remote list`.

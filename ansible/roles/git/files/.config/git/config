@@ -26,6 +26,10 @@ untrackedcache = true
 [gc]
 auto = 256
 
+[hook "strip-claude"]
+event = commit-msg
+command = ~/.config/git/hooks/strip-claude.sh
+
 [interactive]
 diffFilter = "delta --color-only"
 

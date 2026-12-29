@@ -2,6 +2,14 @@
 [remotes.origin]
 auto-track-created-bookmarks = "*"
 
+[revset-aliases]
+'claude_annotated()' = '''
+mine() & description(regex:"(?im)^[ \\t]*(Co-Authored-By:.*(\\bClaude\\b|@anthropic\\.com)|Claude-Session:)|^[^\\w\\n]*Generated (with|by) \\[?Claude\\b")
+'''
+
+[git]
+private-commits = "claude_annotated()"
+
 [aliases]
 sync = ["util", "exec", "--", "sh", "-c", 'exec ~/.config/jj/scripts/sync.sh "$@"', "jj-sync"]
 submit = ["util", "exec", "--", "sh", "-c", 'exec ~/.config/jj/scripts/submit.sh "$@"', "jj-submit"]

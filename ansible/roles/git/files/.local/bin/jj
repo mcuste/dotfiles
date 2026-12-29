@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Run jj, but remove Claude annotations from commit messages first.
+set -euo pipefail
+
+strip=~/.config/git/hooks/strip-claude.sh
+
+# Skip all PATH entries that point to this wrapper.
+while IFS= read -r real; do
+  [ "$real" -ef "$0" ] || break
+done < <(type -ap jj)
+if [ -z "$real" ]; then
+  echo 'jj: no other jj executable on PATH' >&2
+  exit 127
+fi
+
+args=()
+for arg in "$@"; do
+  case "$arg" in
+    *[Cc]laude*|*anthropic.com*) arg=$("$strip" <<<"$arg") ;;
+  esac
+  args+=("$arg")
+done
+
+case " $* " in
+  *" --stdin "*) "$strip" | "$real" "${args[@]}" ;;
+  *) exec "$real" ${args[@]+"${args[@]}"} ;;
+esac

@@ -12,6 +12,16 @@ case ":$PATH:" in
   *) PATH="{{ path }}:$PATH" ;;
 esac
 {% endfor %}
+
+# Login shells can put Homebrew ahead of local wrappers.
+case ":$PATH:" in
+  *":{{ shell_brew_prefix }}/bin:"*"$HOME/.local/bin:"*)
+    _paths=":$PATH:"
+    _paths=${_paths%%":$HOME/.local/bin:"*}:${_paths#*":$HOME/.local/bin:"}
+    PATH="$HOME/.local/bin${_paths%:}"
+    unset _paths
+    ;;
+esac
 export PATH
 
 case $- in
