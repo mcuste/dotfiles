@@ -5,6 +5,8 @@
     managed_files_owner: agents
     managed_files_state: "{{ agents_state }}"
     managed_files_entries:
+      - path: ".claude/CLAUDE.md"
+        mode: "0644"
       - path: ".claude/hooks/bash-guardrails.js"
         mode: "0755"
       - path: ".claude/plugins/installed_plugins.json"
