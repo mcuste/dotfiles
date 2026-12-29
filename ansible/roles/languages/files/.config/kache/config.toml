@@ -1,0 +1,4 @@
+[cache]
+explain_miss = true
+auto_clean_unused_units_days = 3
+auto_clean_idle_targets_days = 7

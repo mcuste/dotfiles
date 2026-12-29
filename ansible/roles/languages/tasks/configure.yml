@@ -7,3 +7,5 @@
     managed_files_entries:
       - path: ".cargo/config.toml"
         mode: "0644"
+      - path: ".config/kache/config.toml"
+        mode: "0600"
