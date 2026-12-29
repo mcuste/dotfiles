@@ -11,6 +11,8 @@ This skill helps you work with Jujutsu, a Git-compatible VCS with mutable commit
 
 ## Rules
 
+- Always use the commit message skill to write or revise both the header and description of every Git or Jujutsu commit. This includes `jj desc` and amendments.
+- If the commit message skill is unavailable, stop and tell the user before writing the message or committing.
 - Change commits only with jj. Never use `git commit`, `git rebase`, `gt modify`, `gt sync`, `gt restack` or `gt reorder`.
 - Never add Claude annotations to commits or PRs. If jj refuses to push a commit because it is private, remove them with `jj desc`.
 - Push or submit only when the user asks. Never push or submit with conflicts.
@@ -103,15 +105,7 @@ jj st
 
 ### Creating Atomic Commits
 
-Each commit should represent ONE logical change. Use this format for commit messages:
-
-```
-Examples:
-- "Add validation to user input forms"
-- "Fix null pointer in payment processor"
-- "Remove deprecated API endpoints"
-- "Update dependencies to latest versions"
-```
+Keep each commit to one logical change. Follow the commit message skill for the header and description.
 
 ### Viewing History
 
@@ -415,7 +409,7 @@ jj st
 
 1. **Review your commit**: `jj --no-pager show @` or `jj --no-pager diff --git`
 2. **Is it atomic?** One logical change per commit
-3. **Is the message clear?** Use imperative verb phrase in sentence case format with no full stop: e.g. "Add login endpoint", "Fix null pointer in payment processor", "Remove deprecated API endpoints"
+3. **Does the message follow the commit message skill?** Check both the header and description against the final changes.
 4. **Are there unrelated changes?** Use `jj split -m "message" <paths>` to move them into their own commit
 5. **Should changes be elsewhere?** Use `jj squash` or `jj absorb`
 

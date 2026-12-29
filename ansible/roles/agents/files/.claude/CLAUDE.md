@@ -1,6 +1,8 @@
 # Version control
 
-Use the `jujutsu` skill for all version control.
+- Load the `jujutsu` skill first for all version control.
+- Always use the commit message skill to write or revise both the header and description of every Git or Jujutsu commit. This includes `jj desc` and amendments.
+- If the commit message skill is unavailable, stop and tell the user before writing the message or committing.
 
 # Temporary documents
 
