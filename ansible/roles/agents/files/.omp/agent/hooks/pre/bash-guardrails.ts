@@ -45,6 +45,26 @@ const GIT_GLOBAL_OPTIONS_WITH_VALUE: Record<string, true> = {
   "--work-tree": true,
 };
 
+const PUBLISH_OPTIONS_WITH_VALUE: Record<string, true> = {
+  "-R": true,
+  "--repository": true,
+  "--repo": true,
+  "--cwd": true,
+  "--config": true,
+  "--config-file": true,
+  "--config-toml": true,
+  "--color": true,
+  "--at-operation": true,
+  "--at-op": true,
+  "--branch": true,
+  "--bookmark": true,
+  "--remote": true,
+  "-t": true,
+  "--title": true,
+  "-b": true,
+  "--body": true,
+};
+
 const PRIVILEGE_WRAPPERS: Record<string, true> = {
   chroot: true,
   doas: true,
@@ -295,6 +315,29 @@ function inlineInterpreterCode(name: string, words: readonly string[]): boolean 
   );
 }
 
+function publishAction(name: string, words: readonly string[]): string | undefined {
+  if (name !== "jj" && name !== "gt" && name !== "gh") return;
+
+  let action: string | undefined;
+  let subcommand: string | undefined;
+  for (let index = 1; index < words.length; index += 1) {
+    const word = words[index];
+    if (word === "--" || word.startsWith("#")) break;
+    if (word === "--dry-run") return;
+    if (PUBLISH_OPTIONS_WITH_VALUE[word]) {
+      index += 1;
+      continue;
+    }
+    if (word.startsWith("-")) continue;
+    if (!action) action = word;
+    else if (!subcommand) subcommand = word;
+  }
+
+  if (name === "jj" && action === "git" && subcommand === "push") return "jj git push";
+  if ((name === "jj" || name === "gt") && action === "submit") return `${name} submit`;
+  if (name === "gh" && action === "pr" && subcommand === "create") return "gh pr create";
+}
+
 function dangerousCommand(wordsInput: readonly string[]): string | undefined {
   const words = unwrapDangerousCommand(wordsInput);
   const name = commandBasename(words[0] ?? "");
@@ -320,7 +363,7 @@ function dangerousCommand(wordsInput: readonly string[]): string | undefined {
     return "recursive ownership change";
   }
 
-  return dangerousContainer(words);
+  return publishAction(name, words) ?? dangerousContainer(words);
 }
 
 function nestedShellSource(words: readonly string[]): string | undefined {
@@ -337,7 +380,7 @@ function piBuiltinDanger(command: string, depth = 0): string | undefined {
   for (const fragment of splitShellFragments(command)) {
     const words = shellWords(fragment);
     const direct = dangerousCommand(words);
-    if (direct) return direct;
+    if (direct && !NATIVE_BASH_CRITICAL_REASONS[direct]) return direct;
 
     const nested = nestedShellSource(unwrapDangerousCommand(words));
     if (nested) {
@@ -416,7 +459,7 @@ function writesIacState(command: string): boolean {
 function reasonsForApproval(command: string): string[] {
   const reasons: string[] = [];
   const piDanger = piBuiltinDanger(command);
-  if (piDanger && !NATIVE_BASH_CRITICAL_REASONS[piDanger]) reasons.push(piDanger);
+  if (piDanger) reasons.push(piDanger);
   if (changesGitState(command)) reasons.push("Git state change");
   if (writesIacState(command)) reasons.push("IaC write operation");
   return reasons;

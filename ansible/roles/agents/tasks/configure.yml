@@ -17,6 +17,8 @@
         template: true
       - path: ".claude/settings.json"
         mode: "0644"
+      - path: ".claude/skills/jujutsu"
+        source: ".claude/skills/jujutsu"
       - path: ".claude/skills/plumbers-review"
         source: ".claude/skills/plumbers-review"
       - path: ".claude/statusline.sh"
@@ -29,6 +31,8 @@
         mode: "0644"
       - path: ".omp/agent/hooks/pre/bash-guardrails.ts"
         mode: "0644"
+      - path: ".omp/agent/skills/jujutsu"
+        source: ".claude/skills/jujutsu"
       - path: ".omp/agent/skills/plumbers-review"
         source: ".claude/skills/plumbers-review"
       - path: ".omp/marketplaces.json"

@@ -1,15 +1,5 @@
 {
   "plugins": {
-    "@mcuste/pi-graphite": {
-      "version": "0.2.1",
-      "enabledFeatures": null,
-      "enabled": true
-    },
-    "@mcuste/pi-herdr-worktree": {
-      "version": "0.1.3",
-      "enabledFeatures": null,
-      "enabled": true
-    },
     "pi-diagram-workspace": {
       "version": "0.9.1",
       "enabledFeatures": null,

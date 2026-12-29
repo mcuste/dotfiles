@@ -7,6 +7,10 @@
 - Never disable or bypass security checks.
 - Never run `terraform apply`. Let the user run it.
 
+# Version control
+
+Use the `jujutsu` skill for all version control.
+
 # Temporary documents
 
 - Always put temporary notes, plans, drafts, and reports in `.scratch/` at the root of the current Git or Jujutsu checkout. Create the directory only when needed.

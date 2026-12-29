@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Ported from omp's agent/hooks/pre/bash-guardrails.ts.
 // Forces a permission prompt (even when Bash is allowlisted) for:
-// dangerous commands, git state changes, and IaC write operations.
+// dangerous commands, Git state changes, publishing, and IaC write operations.
 
 const READ_ONLY_GIT_COMMANDS = {
   annotate: true, blame: true, "cat-file": true, "check-attr": true,
@@ -17,6 +17,13 @@ const READ_ONLY_GIT_COMMANDS = {
 const GIT_GLOBAL_OPTIONS_WITH_VALUE = {
   "-C": true, "-c": true, "--config-env": true, "--exec-path": true,
   "--git-dir": true, "--namespace": true, "--super-prefix": true, "--work-tree": true,
+};
+
+const PUBLISH_OPTIONS_WITH_VALUE = {
+  "-R": true, "--repository": true, "--repo": true, "--cwd": true,
+  "--config": true, "--config-file": true, "--config-toml": true, "--color": true,
+  "--at-operation": true, "--at-op": true, "--branch": true, "--bookmark": true,
+  "--remote": true, "-t": true, "--title": true, "-b": true, "--body": true,
 };
 
 const PRIVILEGE_WRAPPERS = { chroot: true, doas: true, pkexec: true, sudo: true };
@@ -143,6 +150,23 @@ function inlineInterpreterCode(name, words) {
   return args.some((word) => /^-[^-]*[rBRFE]/.test(word) || word === "--run" || word.startsWith("--run="));
 }
 
+function publishAction(name, words) {
+  if (name !== "jj" && name !== "gt" && name !== "gh") return;
+  let action, subcommand;
+  for (let index = 1; index < words.length; index += 1) {
+    const word = words[index];
+    if (word === "--" || word.startsWith("#")) break;
+    if (word === "--dry-run") return;
+    if (PUBLISH_OPTIONS_WITH_VALUE[word]) { index += 1; continue; }
+    if (word.startsWith("-")) continue;
+    if (!action) action = word;
+    else if (!subcommand) subcommand = word;
+  }
+  if (name === "jj" && action === "git" && subcommand === "push") return "jj git push";
+  if ((name === "jj" || name === "gt") && action === "submit") return `${name} submit`;
+  if (name === "gh" && action === "pr" && subcommand === "create") return "gh pr create";
+}
+
 function dangerousCommand(wordsInput) {
   const words = unwrapDangerousCommand(wordsInput);
   const name = commandBasename(words[0] ?? "");
@@ -157,7 +181,7 @@ function dangerousCommand(wordsInput) {
   if (PARTITIONING_COMMANDS[name]) return "disk partitioning";
   if (name === "chmod" && recursiveWorldWritable(words)) return "recursive world-writable permissions";
   if ((name === "chown" || name === "chgrp") && (hasShortOption(words, "R") || hasLongOption(words, "--recursive"))) return "recursive ownership change";
-  return dangerousContainer(words);
+  return publishAction(name, words) ?? dangerousContainer(words);
 }
 
 function nestedShellSource(words) {

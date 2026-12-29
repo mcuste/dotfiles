@@ -2,8 +2,6 @@
   "name": "omp-plugins",
   "private": true,
   "dependencies": {
-    "@mcuste/pi-diagram": "^0.9.1",
-    "@mcuste/pi-graphite": "^0.2.1",
-    "@mcuste/pi-herdr-worktree": "^0.1.3"
+    "@mcuste/pi-diagram": "^0.9.1"
   }
 }
