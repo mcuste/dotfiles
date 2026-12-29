@@ -1,3 +1,6 @@
+[ui]
+diff-formatter = ":git"
+
 # Track bookmarks pushed by Graphite so jj keeps the commits mutable.
 [remotes.origin]
 auto-track-created-bookmarks = "*"
