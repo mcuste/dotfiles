@@ -31,9 +31,20 @@ terminal:
   showProgress: false
 tui:
   tight: true
+  mouse: false
 display:
-  showTokenUsage: true
   cacheMissMarker: true
+  usage:
+    items:
+      - turn.time
+      - turn.tokens
+      - turn.cost
+      - request.stamp
+      - request.input
+      - request.output
+      - request.cache
+      - request.ttft
+      - request.rate
 task:
   showResolvedModelBadge: false
   isolation:

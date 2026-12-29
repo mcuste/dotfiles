@@ -11,12 +11,12 @@
       "enabled": true
     },
     "pi-diagram-workspace": {
-      "version": "0.8.0",
+      "version": "0.9.1",
       "enabledFeatures": null,
       "enabled": true
     },
     "@mcuste/pi-diagram": {
-      "version": "0.8.0",
+      "version": "0.9.1",
       "enabledFeatures": null,
       "enabled": true
     },
