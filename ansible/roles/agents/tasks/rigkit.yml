@@ -1,0 +1,124 @@
+- name: Inspect registered marketplaces
+  ansible.builtin.command:
+    argv: ["{{ agent.cli }}", plugin, marketplace, list, --json]
+    chdir: "{{ dotfiles_home }}"
+  environment:
+    NO_COLOR: "1"
+  register: agent_marketplaces
+  changed_when: false
+
+# OMP prints a table even with --json.
+- name: Identify the registered Rigkit source
+  ansible.builtin.set_fact:
+    rigkit_sources: >-
+      {{ (agent_marketplaces.stdout | from_json | selectattr('name', 'equalto', 'rigkit')
+          | map(attribute='repo', default='') | list) if agent.cli == 'claude' else
+         (agent_marketplaces.stdout | regex_findall('(?m)^\s*rigkit\s+(\S+)')) }}
+
+- name: Refuse to replace another Rigkit marketplace
+  ansible.builtin.assert:
+    that: rigkit_sources in [[], ['mcuste/rigkit']]
+
+- name: Register the Rigkit marketplace
+  ansible.builtin.command:
+    argv: ["{{ agent.cli }}", plugin, marketplace, add, mcuste/rigkit]
+    chdir: "{{ dotfiles_home }}"
+  when: not rigkit_sources
+
+- name: Inspect installed plugins
+  ansible.builtin.command:
+    argv: ["{{ agent.cli }}", plugin, list, --json]
+    chdir: "{{ dotfiles_home }}"
+  register: agent_plugins
+  changed_when: false
+
+- name: Select user plugins and the required Rigkit version
+  ansible.builtin.set_fact:
+    agent_user_plugins: >-
+      {{ (inventory if agent.cli == 'claude' else inventory.marketplace)
+         | selectattr('scope', 'equalto', 'user') | list }}
+    rigkit_minimum: "{{ (lookup('file', '.omp/plugins/omp-plugins.lock.json') | from_json).plugins.rigkit.version }}"
+  vars:
+    inventory: "{{ agent_plugins.stdout | from_json }}"
+
+- name: Find the installed Rigkit version
+  ansible.builtin.set_fact:
+    rigkit_version: >-
+      {{ (installed.version if agent.cli == 'claude' else installed.entries[0].version)
+         if installed else '0.0.0' }}
+  vars:
+    installed: "{{ agent_user_plugins | selectattr('id', 'equalto', 'rigkit@rigkit') | first | default({}) }}"
+
+- name: Refresh an existing catalog before installing Rigkit
+  ansible.builtin.command:
+    argv: ["{{ agent.cli }}", plugin, marketplace, update, rigkit]
+    chdir: "{{ dotfiles_home }}"
+  when:
+    - rigkit_sources | length > 0
+    - rigkit_version is version(rigkit_minimum, '<', version_type='semver')
+
+- name: Install or upgrade Rigkit at user scope
+  ansible.builtin.command:
+    argv:
+      [
+        "{{ agent.cli }}",
+        plugin,
+        "{{ plugin_action }}",
+        rigkit@rigkit,
+        --scope,
+        user,
+      ]
+    chdir: "{{ dotfiles_home }}"
+  vars:
+    plugin_action: "{{ agent.upgrade if rigkit_version != '0.0.0' else 'install' }}"
+  when: rigkit_version is version(rigkit_minimum, '<', version_type='semver')
+  register: rigkit_install
+
+- name: Enable a disabled Claude Code installation
+  ansible.builtin.command:
+    argv: [claude, plugin, enable, rigkit@rigkit, --scope, user]
+    chdir: "{{ dotfiles_home }}"
+  when:
+    - agent.cli == 'claude'
+    - agent_user_plugins | selectattr('id', 'equalto', 'rigkit@rigkit') | rejectattr('enabled') | list | length > 0
+  register: rigkit_enable
+
+- name: Read the active installation before retiring standalone skills
+  ansible.builtin.command:
+    argv: ["{{ agent.cli }}", plugin, list, --json]
+    chdir: "{{ dotfiles_home }}"
+  register: agent_active_plugins
+  changed_when: false
+  when: rigkit_install.changed or rigkit_enable.changed
+
+- name: Verify the user installation and Jujutsu skill
+  ansible.builtin.assert:
+    that:
+      - active | length == 1
+      - active[0].enabled | default(true)
+      - plugin.version is version(rigkit_minimum, '>=', version_type='semver')
+      - (plugin.installPath ~ '/skills/jujutsu/SKILL.md') is file
+  vars:
+    inventory: "{{ agent_active_plugins.stdout | default(agent_plugins.stdout) | from_json }}"
+    active: >-
+      {{ (inventory if agent.cli == 'claude' else inventory.marketplace)
+         | selectattr('scope', 'equalto', 'user') | selectattr('id', 'equalto', 'rigkit@rigkit') | list }}
+    plugin: "{{ active[0] if agent.cli == 'claude' else active[0].entries[0] }}"
+
+- name: Uninstall superseded user plugins
+  ansible.builtin.command:
+    argv: "{{ [agent.cli, 'plugin', 'uninstall', item, '--scope', 'user'] + (['--keep-data'] if agent.cli == 'claude' else []) }}"
+    chdir: "{{ dotfiles_home }}"
+  loop: "{{ agent_user_plugins | map(attribute='id') | intersect(['core@rigkit', 'dev@rigkit', 'td@rigkit']) }}"
+
+- name: Inspect the standalone Jujutsu skill link
+  ansible.builtin.stat:
+    path: "{{ dotfiles_home }}/{{ agent.agent_dir }}/skills/jujutsu"
+    follow: false
+  register: agent_jujutsu
+
+- name: Remove only the Jujutsu link managed by this checkout
+  ansible.builtin.file:
+    path: "{{ dotfiles_home }}/{{ agent.agent_dir }}/skills/jujutsu"
+    state: absent
+  when: agent_jujutsu.stat.lnk_source | default('') == dotfiles_checkout + '/.claude/skills/jujutsu'

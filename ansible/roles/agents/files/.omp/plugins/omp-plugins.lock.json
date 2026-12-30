@@ -10,18 +10,8 @@
       "enabledFeatures": null,
       "enabled": true
     },
-    "core": {
-      "version": "0.1.7",
-      "enabledFeatures": null,
-      "enabled": true
-    },
-    "td": {
-      "version": "0.1.2",
-      "enabledFeatures": null,
-      "enabled": true
-    },
-    "dev": {
-      "version": "0.1.4",
+    "rigkit": {
+      "version": "0.2.8",
       "enabledFeatures": null,
       "enabled": true
     },

@@ -26,7 +26,7 @@ python3 -I ~/.claude/skills/plumbers-review/scripts/fetch_prs.py --out-dir <scra
 
 ## Checks
 
-- Start with Josh CI. Refer to rock's `td-graph-ci` skill for syntax, filters and caching. No CLI validation is needed.
+- Start with Josh CI. Use Rigkit's `graph-ci` skill for syntax, filters and caching. No CLI validation is needed.
 - Compare stages before and after. Follow shared settings, workspace mappings, images, scripts and artifacts across files.
 - **CI speed:** Check `files`, `dirs`, `filter`, rendered steps and `needs_artifacts_from`. Which unrelated edits now force rebuilds or reruns?
 - Check for duplicate jobs, extra variants, lost parallelism, large transfers and waits for runners. Distinguish extra work from longer waits. Do not guess timings or cut coverage.

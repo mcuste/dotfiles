@@ -134,21 +134,22 @@ Handy keeps device and model settings and uses **§**.
 SSH key creation and GitHub enrollment remain manual. Reload OMP after changing
 Herdr integration.
 
-The agents role seeds local copies of OMP's `package.json` and `bun.lock` without
-overwriting existing plugin files. The tracked `omp-plugins.lock.json` records
-expected plugin versions. OMP writes its own live lockfile after installation.
-
-To set up Rigkit in OMP, refresh the catalog and compare its versions with the
-tracked snapshot before installing:
+The agents role installs `rigkit@rigkit` (0.2.8 or newer) at user scope
+through the Claude Code and OMP marketplaces. Git needs access to
+`mcuste/rigkit`. Image builds skip this authenticated step. To configure
+only Rigkit after installing the tools, run:
 
 ```sh
-omp plugin marketplace update rigkit
-omp plugin discover rigkit
-omp plugin install core@rigkit td@rigkit dev@rigkit obs@rigkit
+just config personal headless --tags rigkit
 ```
 
-Restart OMP and use the `core-sync` skill to refresh global Rigkit plugins and
-instructions.
+Start new sessions after installation. Rigkit supplies shared instructions
+through Claude Code's session and subagent hooks and OMP's always-on rule.
+Keep personal rules in `~/.claude/CLAUDE.md` and `~/.omp/agent/RULES.md`.
+
+The tools manage their own marketplace and installation records. The agents
+role seeds OMP's `package.json` and `bun.lock` without overwriting local
+copies. The tracked `omp-plugins.lock.json` records expected versions.
 
 ### Kanata
 

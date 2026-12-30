@@ -8,17 +8,9 @@
       - path: ".claude/CLAUDE.md"
         mode: "0644"
       - path: ".claude/hooks/bash-guardrails.js"
-        mode: "0755"
-      - path: ".claude/plugins/installed_plugins.json"
         mode: "0644"
-        template: true
-      - path: ".claude/plugins/known_marketplaces.json"
-        mode: "0644"
-        template: true
       - path: ".claude/settings.json"
         mode: "0644"
-      - path: ".claude/skills/jujutsu"
-        source: ".claude/skills/jujutsu"
       - path: ".claude/skills/plumbers-review"
         source: ".claude/skills/plumbers-review"
       - path: ".claude/statusline.sh"
@@ -31,14 +23,27 @@
         mode: "0644"
       - path: ".omp/agent/hooks/pre/bash-guardrails.ts"
         mode: "0644"
-      - path: ".omp/agent/skills/jujutsu"
-        source: ".claude/skills/jujutsu"
       - path: ".omp/agent/skills/plumbers-review"
         source: ".claude/skills/plumbers-review"
-      - path: ".omp/marketplaces.json"
-        mode: "0644"
-        template: true
 
 - name: Initialize OMP plugin files
   ansible.builtin.import_tasks: omp_plugins.yml
   when: agents_state == 'present'
+
+- name: Manage user Rigkit plugins
+  ansible.builtin.include_tasks:
+    file: rigkit.yml
+    apply:
+      tags: [agents, rigkit]
+  loop:
+    - { cli: claude, agent_dir: .claude, upgrade: update }
+    - { cli: omp, agent_dir: .omp/agent, upgrade: upgrade }
+  loop_control:
+    loop_var: agent
+    label: "{{ agent.cli }}"
+  tags: [rigkit]
+  when:
+    - agents_state == 'present'
+    - not dotfiles_image_build
+    - not ansible_check_mode
+    - agent.cli != 'claude' or ansible_facts['system'] == 'Darwin'

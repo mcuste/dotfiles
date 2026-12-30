@@ -65,10 +65,8 @@
     "gopls-lsp@claude-plugins-official": true,
     "pyright-lsp@claude-plugins-official": true,
     "clangd-lsp@claude-plugins-official": true,
-    "core@rigkit": true,
-    "td@rigkit": true,
     "obs@rigkit": true,
-    "dev@rigkit": true
+    "rigkit@rigkit": true
   },
   "extraKnownMarketplaces": {
     "claude-code-plugins": {
