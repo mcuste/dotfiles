@@ -35,6 +35,10 @@
     file: rigkit.yml
     apply:
       tags: [agents, rigkit]
+      environment:
+        GIT_CONFIG_COUNT: "1"
+        GIT_CONFIG_KEY_0: "url.git@github.com:mcuste/rigkit.git.insteadOf"
+        GIT_CONFIG_VALUE_0: "https://github.com/mcuste/rigkit.git"
   loop:
     - { cli: claude, agent_dir: .claude, upgrade: update }
     - { cli: omp, agent_dir: .omp/agent, upgrade: upgrade }
