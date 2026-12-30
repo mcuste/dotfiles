@@ -91,13 +91,13 @@
   changed_when: false
   when: rigkit_install.changed or rigkit_enable.changed
 
-- name: Verify the user installation and Jujutsu skill
+- name: Verify the user installation and commit message skill
   ansible.builtin.assert:
     that:
       - active | length == 1
       - active[0].enabled | default(true)
       - plugin.version is version(rigkit_minimum, '>=', version_type='semver')
-      - (plugin.installPath ~ '/skills/jujutsu/SKILL.md') is file
+      - (plugin.installPath ~ '/skills/commit-message/SKILL.md') is file
   vars:
     inventory: "{{ agent_active_plugins.stdout | default(agent_plugins.stdout) | from_json }}"
     active: >-
@@ -110,15 +110,3 @@
     argv: "{{ [agent.cli, 'plugin', 'uninstall', item, '--scope', 'user'] + (['--keep-data'] if agent.cli == 'claude' else []) }}"
     chdir: "{{ dotfiles_home }}"
   loop: "{{ agent_user_plugins | map(attribute='id') | intersect(['core@rigkit', 'dev@rigkit', 'td@rigkit']) }}"
-
-- name: Inspect the standalone Jujutsu skill link
-  ansible.builtin.stat:
-    path: "{{ dotfiles_home }}/{{ agent.agent_dir }}/skills/jujutsu"
-    follow: false
-  register: agent_jujutsu
-
-- name: Remove only the Jujutsu link managed by this checkout
-  ansible.builtin.file:
-    path: "{{ dotfiles_home }}/{{ agent.agent_dir }}/skills/jujutsu"
-    state: absent
-  when: agent_jujutsu.stat.lnk_source | default('') == dotfiles_checkout + '/.claude/skills/jujutsu'

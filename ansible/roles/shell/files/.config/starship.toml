@@ -10,9 +10,8 @@ scan_timeout = 10
 # Allow version commands such as Node.js enough time to complete.
 command_timeout = 2000
 
-# Use one VCS prompt even when Git and Jujutsu share a working copy.
 format = """
-$username$hostname$localip$shlvl$singularity$kubernetes$nats$directory$vcsh$vcs\
+$username$hostname$localip$shlvl$singularity$kubernetes$nats$directory$vcsh$git_branch$git_commit$git_state$git_metrics$git_status\
 $docker_context$package\
 $bun$c$cmake$cobol$cpp$daml$dart$deno$dotnet$elixir$elm$erlang$fennel$fortran\
 $gleam$golang$gradle$haskell$haxe$helm$java$julia$kotlin$lua$maven$mojo$nim\
@@ -21,6 +20,3 @@ $red$ruby$rust$scala$solidity$swift$terraform$typst$vlang$vagrant$xmake$zig\
 $buf$guix_shell$nix_shell$conda$pixi$meson$spack$memory_usage\
 $aws$gcloud$openstack$azure$scaleway$direnv$env_var$mise$crystal$custom$sudo\
 $cmd_duration$line_break$jobs$battery$time$status$container$netns$os$shell$character"""
-
-[vcs]
-order = ["jj", "git", "hg", "pijul", "fossil"]

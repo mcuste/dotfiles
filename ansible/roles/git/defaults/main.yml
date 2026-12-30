@@ -3,8 +3,6 @@ git_state: present
 git_common_packages:
   - git
   - git-filter-repo
-  - jj
-  - jjui
   - gh
   - git-lfs
   - git-delta
