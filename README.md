@@ -87,22 +87,20 @@ typescript-language-server, and Knip. uv manages Trafilatura in both profiles.
 uv also manages Python 3.12 alongside the other declared Python versions.
 Keep one installation of each tool under its declared manager.
 
-The project-local `package-audit` skill works in Claude (`/package-audit`) and OMP
-(`/skill:package-audit`) from this repository. OMP's `.omp/skills/package-audit`
-links to `.claude/skills/package-audit`, so both use one source even with OMP's
-Claude provider disabled. Nothing installs globally.
-It lists global packages with short descriptions, omits defaults and required
-dependencies, and makes no changes.
+## macOS cleanup
 
-Use `/package-cleanup <packages>` in Claude or `/skill:package-cleanup <packages>`
-in OMP after an audit. It requires explicit approval of the exact uninstall and
-leftover-file removal plan before changing anything. The cleanup skill uses the
-same project-local symlink layout.
+Run `/cleanup` in Claude or `/skill:cleanup` in OMP from this checkout.
+Both use `.claude/skills/cleanup` and the Python environment from `just bootstrap`.
+Nothing installs globally.
 
-Use `/leftover-audit` in Claude or `/skill:leftover-audit` in OMP to check macOS
-caches and application remnants without package names. It reports sizes,
-ownership evidence, and cleanup risks without deleting anything. It also uses
-one shared project-local source.
+- Ask for a short review, a package audit for your profile and category, a disk
+  review, or a check of specific tools. For example, `/skill:cleanup disk`.
+- The skill scans once and saves a private report in `.scratch/`. You can ask
+  about another item without repeating the scan. A deep disk review also checks
+  app support, preferences, containers and services without reading their contents.
+- Pick items to investigate, or keep everything. The skill rechecks the selection
+  and shows the commands, paths and risks. Only explicit approval of that plan
+  permits changes. It then verifies the affected installations and paths.
 
 ## Removal and safety
 

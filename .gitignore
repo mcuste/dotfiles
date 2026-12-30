@@ -1,4 +1,5 @@
 /.venv/
+/.scratch/
 /ansible/.collections/
 **/__pycache__/
 /ansible/inventory/host_vars/localhost.yml
