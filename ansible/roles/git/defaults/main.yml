@@ -7,6 +7,7 @@ git_common_packages:
   - git-lfs
   - git-delta
   - gnupg
+  - worktrunk
 git_work_packages:
   - withgraphite/tap/graphite
 git_packages: "{{ git_common_packages + (git_work_packages if dotfiles_profile == 'work' else []) }}"
