@@ -14,11 +14,6 @@
       "version": "0.2.8",
       "enabledFeatures": null,
       "enabled": true
-    },
-    "obs": {
-      "version": "0.1.1",
-      "enabledFeatures": null,
-      "enabled": true
     }
   },
   "settings": {}

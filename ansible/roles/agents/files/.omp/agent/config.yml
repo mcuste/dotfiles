@@ -64,8 +64,6 @@ lsp:
   formatOnWrite: true
 astGrep:
   enabled: true
-vault:
-  enabled: true
 github:
   enabled: true
 security:
