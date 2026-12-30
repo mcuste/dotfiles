@@ -87,15 +87,17 @@ typescript-language-server, and Knip. uv manages Trafilatura in both profiles.
 uv also manages Python 3.12 alongside the other declared Python versions.
 Keep one installation of each tool under its declared manager.
 
-## Delegate a feature from OMP
+## Delegate a feature from OMP or Claude Code
 
-Start OMP in a Herdr pane and ask: “Create a worktree and have a new OMP
-agent implement CSV export.” You can also use `/skill:delegate-worktree`.
+Start either agent in a Herdr pane. Use `/skill:delegate-worktree` in OMP or
+`/delegate-worktree` in Claude Code. For example, ask: “Create a worktree and
+have a new Claude Code agent implement CSV export.” The worker defaults to OMP
+unless you name another agent.
 
-The Git role installs Worktrunk in both profiles. The agents role links the
-OMP skill. It starts the new branch at the current commit, without copying
-uncommitted changes. A branch named `feature/export` in `app` gets a sibling
-checkout named `app.feature-export`.
+The Git role installs Worktrunk in both profiles. The agents role links the same
+skill into both clients. The skill starts the new branch at the current commit
+without copying uncommitted changes. A branch named `feature/export` in `app`
+gets a sibling checkout named `app.feature-export`.
 
 The new agent runs in its own Herdr sidebar workspace without taking focus.
 Ask the original agent for progress or a review. Merging and cleanup each

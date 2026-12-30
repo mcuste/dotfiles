@@ -11,9 +11,10 @@ focus there. Never substitute an internal subagent or run the worker in this pan
 
 ## Prepare
 
-1. Identify the task, acceptance criteria and checks. Use `omp` unless the user
-   names another supported agent. Pick a short, unique agent name matching
-   `[a-z][a-z0-9_-]{0,31}` and a new branch based on the task.
+1. Identify the task, acceptance criteria and checks. Set `$kind` to `omp`
+   unless the user names another Herdr-supported agent. Use `claude` for
+   Claude Code. Pick a short, unique agent name matching `[a-z][a-z0-9_-]{0,31}`
+   and a new branch based on the task.
 2. Record the source branch and `git rev-parse HEAD`. Use the first checkout in
    `git worktree list --porcelain` as `$primary` for Herdr. The worker starts
    from committed files only. If it needs local edits, stop and ask first.
@@ -33,9 +34,9 @@ Run one command at a time. Stop on failure. Use actual returned paths and IDs.
    Require `.result.already_open` to be false. Take `$workspace` from
    `.result.workspace.workspace_id` and `$pane` from `.result.root_pane.pane_id`.
    Never send input to a reused workspace or the parent pane.
-3. Run `herdr agent start "$name" --kind omp --pane "$pane"` with the selected
-   kind. Wait for readiness. If blocked, report the prompt to the user rather
-   than accepting it or starting a second agent.
+3. Run `herdr agent start "$name" --kind "$kind" --pane "$pane"`. Wait for
+   readiness. If blocked, report the prompt to the user rather than accepting
+   it or starting a second agent.
 4. Run `herdr agent prompt "$name" "$task"` without `--wait`. Pass one quoted
    argument with the goal, scope, constraints, acceptance criteria and checks.
    Tell the worker to implement and verify in this checkout only, report changes

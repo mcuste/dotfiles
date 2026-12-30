@@ -11,6 +11,8 @@
         mode: "0644"
       - path: ".claude/settings.json"
         mode: "0644"
+      - path: ".claude/skills/delegate-worktree"
+        source: "ansible/roles/agents/files/.omp/agent/skills/delegate-worktree"
       - path: ".claude/skills/plumbers-review"
         source: ".claude/skills/plumbers-review"
       - path: ".claude/statusline.sh"
