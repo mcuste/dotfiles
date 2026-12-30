@@ -147,6 +147,12 @@ Start new sessions after installation. Rigkit supplies shared instructions
 through Claude Code's session and subagent hooks and OMP's always-on rule.
 Keep personal rules in `~/.claude/CLAUDE.md` and `~/.omp/agent/RULES.md`.
 
+The local Bash hooks for Claude Code and OMP use `shfmt` to parse commands
+and Python 3 to check inline Python without running it. The hooks ask for
+approval for guarded changes and code they cannot classify. Recognized reads
+still use each tool's own permissions. The hooks do not sandbox scripts or
+cover OMP's separate `eval` tool. Reload OMP after changing the hooks.
+
 The tools manage their own marketplace and installation records. The agents
 role seeds OMP's `package.json` and `bun.lock` without overwriting local
 copies. The tracked `omp-plugins.lock.json` records expected versions.
