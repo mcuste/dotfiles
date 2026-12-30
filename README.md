@@ -132,7 +132,7 @@ Handy keeps device and model settings and uses **§**.
 SSH key creation and GitHub enrollment remain manual. Reload OMP after changing
 Herdr integration.
 
-The agents role installs `rigkit@rigkit` (0.3.2 or newer) at user scope
+The agents role installs `rigkit@rigkit` (0.7.0 or newer) at user scope
 through the Claude Code and OMP marketplaces. Git needs SSH access to
 `mcuste/rigkit`. Image builds skip this authenticated step. To configure
 only Rigkit after installing the tools, run:
