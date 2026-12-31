@@ -101,8 +101,14 @@ each new or selected worktree in the sidebar without taking focus. Switching
 Graphite branches in the same worktree reuses its workspace.
 
 The current agent does the work unless you explicitly request delegation.
-Ask the original agent for progress or a review. Merging and cleanup each
-require an explicit request.
+Ask the original agent for progress or a review. Request integration explicitly.
+For unpublished Git branches, Rigkit prefers a fast-forward and rebases first
+if needed. “Merge and push” publishes only the target branch.
+
+After integration, Rigkit removes the local source worktree and branch when
+safe. It keeps active stacks and worktrees with pending changes or sessions.
+Ask to keep a worktree or branch to opt out. Standalone cleanup still requires
+an explicit request.
 
 ## macOS cleanup
 
@@ -149,7 +155,7 @@ Handy keeps device and model settings and uses **§**.
 SSH key creation and GitHub enrollment remain manual. Reload OMP after changing
 Herdr integration.
 
-The agents role installs `rigkit@rigkit` (0.10.0 or newer) at user scope
+The agents role installs `rigkit@rigkit` (0.11.0 or newer) at user scope
 through the Claude Code and OMP marketplaces. Git needs SSH access to
 `mcuste/rigkit`. Image builds skip this authenticated step. After verifying
 Rigkit, the role removes the old dotfiles-managed `delegate-worktree` links.
