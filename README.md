@@ -176,9 +176,22 @@ and worktree creation uses normal tool permissions. The hooks ask before
 commits, pushes, Worktrunk merges and removals. They do not sandbox scripts or
 cover OMP's separate `eval` tool. Reload OMP after changing the hooks.
 
-Run `CLAUDE_DISABLE_GUARDRAILS=1 claude` to skip the local Bash approval
-checks for that session and its subagents. Claude Code still applies its
-permissions and other hooks. Do not export the variable in your shell profile.
+To skip local Bash approval checks for one session and its subagents, use
+the command for your agent:
+
+```sh
+CLAUDE_DISABLE_GUARDRAILS=1 claude
+OMP_DISABLE_GUARDRAILS=1 omp
+```
+
+Other hooks and built-in permissions still apply. Do not export these
+variables in your shell profile.
+
+The agents role also installs `claude-yolo` and `omp-yolo` in `~/.local/bin`.
+These commands skip both the local Bash checks and the agent's built-in
+approval prompts. Use them only in trusted environments. They pass all
+arguments to the agent, including `--resume` for the session picker,
+`--resume <id>` for a specific session and `--continue` for the last session.
 
 The tools manage their own marketplace and installation records. The agents
 role seeds OMP's `package.json` and `bun.lock` without overwriting local

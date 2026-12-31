@@ -1,0 +1,3 @@
+#!/bin/sh
+export OMP_DISABLE_GUARDRAILS=1
+exec omp --approval-mode=yolo "$@"

@@ -21,9 +21,35 @@ test("Claude skips only the local Bash check on explicit session opt-out", () =>
   expect(claudeDecision("git push", "true").permissionDecision).toBe("ask");
 });
 
-let onCall;
-register({ on(event, handler) { if (event === "tool_call") onCall = handler; } });
+function ompSession(disableGuardrails) {
+  const previous = process.env.OMP_DISABLE_GUARDRAILS;
+  let onCall;
+  try {
+    if (disableGuardrails === undefined) delete process.env.OMP_DISABLE_GUARDRAILS;
+    else process.env.OMP_DISABLE_GUARDRAILS = disableGuardrails;
+    register({ on(event, handler) { if (event === "tool_call") onCall = handler; } });
+  } finally {
+    if (previous === undefined) delete process.env.OMP_DISABLE_GUARDRAILS;
+    else process.env.OMP_DISABLE_GUARDRAILS = previous;
+  }
+  return (event, ctx) => onCall?.(event, ctx);
+}
+
+const onCall = ompSession();
 const bash = (command) => ({ toolName: "bash", input: { command } });
+
+test("OMP opt-out skips interactive prompts and headless blocks only for that session", async () => {
+  const optedOut = ompSession("1");
+  const event = bash("git push");
+  const prompts = [];
+  const ui = { confirm: async (_, text) => { prompts.push(text); return false; } };
+  expect(await optedOut(event, { hasUI: true, ui })).toBeUndefined();
+  expect(prompts).toEqual([]);
+  expect(await optedOut(event, { hasUI: false })).toBeUndefined();
+  for (const value of [undefined, "0", "true"]) {
+    expect((await ompSession(value)(event, { hasUI: false })).block).toBe(true);
+  }
+});
 
 test("both hooks defer inspection and local creation to normal tool permissions", async () => {
   for (const command of ["git worktree list", "git branch topic", "git worktree add ../topic topic",

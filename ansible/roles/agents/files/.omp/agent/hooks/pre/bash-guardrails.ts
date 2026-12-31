@@ -3,6 +3,8 @@ import { createRequire } from "node:module";
 import type { HookAPI } from "@oh-my-pi/pi-coding-agent/extensibility/hooks";
 
 export default function bashGuardrails(pi: HookAPI): void {
+  if (process.env.OMP_DISABLE_GUARDRAILS === "1") return;
+
   pi.on("tool_call", async (event, ctx) => {
     if (event.toolName !== "bash") return;
 
