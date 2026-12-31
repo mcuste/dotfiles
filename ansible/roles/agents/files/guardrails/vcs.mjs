@@ -11,9 +11,9 @@ const globals = {
     value: /^(?:-C|--(?:git-dir|work-tree|namespace|super-prefix))$/,
     flag: /^(?:-C.+|-[pPvh]|--(?:no-pager|paginate|bare|no-optional-locks|no-replace-objects|no-lazy-fetch|(?:literal|glob|noglob|icase)-pathspecs|version|help|exec-path))$/,
   },
-  jj: {
-    value: /^(?:-R|--(?:repository|color|at-operation|at-op))$/,
-    flag: /^(?:-R.+|-[qvhV]+|--(?:no-pager|quiet|verbose|ignore-working-copy|ignore-immutable|debug|version|help))$/,
+  wt: {
+    value: /^(?:-C|--directory)$/,
+    flag: /^(?:-[hqvV]|--(?:help|version|quiet|verbose))$/,
   },
   gh: { value: /^(?:-R|--repo)$/, flag: /^(?:-R.+|-h|--help|--version)$/ },
   gt: {
@@ -41,7 +41,6 @@ function commandAt(name, args, i) {
 // A bare option can consume the next word. Only known switches leave it free.
 const switches = {
   git: /^(?:-[qvfnu]+|--(?:all|atomic|delete|follow-tags|force|force-with-lease|mirror|no-verify|porcelain|prune|quiet|set-upstream|tags|verbose))$/,
-  jj: /^(?:-[qv]+|--(?:all|allow-empty-description|allow-new|allow-private|allow-push|deleted|ignore-working-copy|no-pager|quiet|tracked|verbose))$/,
   gh: /^(?:-[dfw]+|--(?:draft|editor|fill|fill-first|fill-verbose|no-maintainer-edit|web))$/,
   gt: /^(?:--(?:no-)?(?:draft|edit|interactive|publish|quiet|stack|update-only|verify))$/,
 };
@@ -105,9 +104,26 @@ function readsConfig(args, i) {
   return false;
 }
 
-function gitRead(command, args, i) {
+function localCreation(command, args, i) {
+  const worktree = command === "worktree";
+  if (worktree && args[i++] !== "add") return false;
+  if (args[i] === "--no-track") i++;
+  if (worktree && args[i] === "-b") {
+    i++;
+    if (!args[i] || args[i].startsWith("-")) return false;
+    i++;
+  }
+  if (args[i] === "--") i++;
+  if (args.length - i < 1 || args.length - i > 2) return false;
+  for (; i < args.length; i++) {
+    if (!args[i] || args[i].startsWith("-")) return false;
+  }
+  return true;
+}
+
+function gitAllowed(command, args, i) {
   switch (command) {
-    case "branch":
+    case "branch": return listsRefs(command, args, i) || localCreation(command, args, i);
     case "tag": return listsRefs(command, args, i);
     case "config": return readsConfig(args, i);
     case "symbolic-ref":
@@ -117,7 +133,7 @@ function gitRead(command, args, i) {
     case "remote":
       while (args[i] === "-v" || args[i] === "--verbose") i++;
       return i === args.length || args[i] === "get-url" || args[i] === "show";
-    case "worktree": return args[i] === "list";
+    case "worktree": return args[i] === "list" || localCreation(command, args, i);
     case "stash": return args[i] === "list" || args[i] === "show";
     case "reflog": return i === args.length || /^(?:show|list|exists|HEAD)$|^refs\/|^-/.test(args[i]);
     case "fsck": return !args.some((arg) => arg?.startsWith("--lost"));
@@ -128,39 +144,27 @@ function gitRead(command, args, i) {
   }
 }
 
-const jjReads = new Set([
-  "diff", "evolog", "help", "interdiff", "log", "obslog", "root", "show", "st", "status", "version",
-]);
-
-function jjReason(command, args, i) {
-  if (jjReads.has(command)) return;
-  if (command === "submit") return dryRun("jj", args, i) ? undefined : "jj submit";
-  const index = commandAt("jj", args, i);
-  const action = args[index];
-  switch (command) {
-    case "git":
-      if (action === "push") return dryRun("jj", args, index + 1) ? undefined : "jj git push";
-      if (action === "root" || (action === "remote" && args[commandAt("jj", args, index + 1)] === "list")) return;
-      break;
-    case "b": case "bookmark": case "branch": case "tag": case "sparse":
-      if (action === "list") return;
-      break;
-    case "op": case "operation":
-      if (["log", "show", "diff"].includes(action)) return;
-      break;
-    case "file":
-      if (["annotate", "list", "show", "search"].includes(action)) return;
-      break;
-    case "config":
-      if (["get", "list", "path"].includes(action)) return;
-      break;
-    case "workspace":
-      if (action === "list" || action === "root") return;
-      break;
-    case "resolve":
-      if (args[i] === "--list" || args[i] === "-l") return;
+function worktrunkReason(command, args, i) {
+  if (command === "list" || command === "help") return;
+  if (command !== "switch") return `wt ${command}`;
+  for (; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === null || (arg.startsWith("-") && !/^(?:-c|--create|--no-cd|--base=.+|--format=json)$/.test(arg))) {
+      return "guarded wt switch options";
+    }
   }
-  return "Jujutsu state change";
+}
+
+const graphiteInspection = new Set(["help", "log", "ls", "info", "parent", "children", "trunk"]);
+
+function graphiteReason(command, args, i) {
+  if (command === "submit") return dryRun("gt", args, i) ? undefined : "gt submit";
+  if (graphiteInspection.has(command)) return;
+  if ((command === "config" || command === "stack") && i === args.length) return;
+  if (command === "sync" && args[i] === "--no-restack" && i + 1 === args.length) return;
+  if (command === "track" && args[i] === "--parent") i++;
+  else if (command !== "checkout") return `gt ${command}`;
+  if (i + 1 !== args.length || !args[i] || args[i].startsWith("-")) return `gt ${command}`;
 }
 
 export function vcsReason(name, args) {
@@ -169,15 +173,16 @@ export function vcsReason(name, args) {
   if (index === args.length) return;
   const command = args[index];
   const i = index + 1;
-  if (name === "gt") {
-    if (command === "submit" && !dryRun(name, args, i)) return "gt submit";
-    return;
-  }
+  if (name === "wt") return worktrunkReason(command, args, i);
+  if (name === "gt") return graphiteReason(command, args, i);
   if (name === "gh") {
     if (command !== "pr") return;
     const action = commandAt(name, args, i);
     if (action < 0) return "unrecognized gh pr options";
     if (args[action] === "create" && !dryRun(name, args, action + 1)) return "gh pr create";
+    if (["edit", "merge", "close", "reopen", "ready", "review", "comment"].includes(args[action])) {
+      return `gh pr ${args[action]}`;
+    }
     return;
   }
   for (let j = i; j < args.length && args[j] !== "--"; j++) {
@@ -187,6 +192,5 @@ export function vcsReason(name, args) {
       return "VCS output or execution override";
     }
   }
-  if (name === "jj") return jjReason(command, args, i);
-  if (!gitRead(command, args, i)) return "Git state change";
+  if (!gitAllowed(command, args, i)) return "Git state change";
 }

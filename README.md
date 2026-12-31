@@ -163,8 +163,9 @@ Keep personal rules in `~/.claude/CLAUDE.md` and `~/.omp/agent/RULES.md`.
 
 The local Bash hooks for Claude Code and OMP use `shfmt` to parse commands
 and Python 3 to check inline Python without running it. The hooks ask for
-approval for guarded changes and code they cannot classify. Recognized reads
-still use each tool's own permissions. The hooks do not sandbox scripts or
+approval for guarded changes and code they cannot classify. Routine branch
+and worktree creation uses normal tool permissions. The hooks ask before
+commits, pushes, Worktrunk merges and removals. They do not sandbox scripts or
 cover OMP's separate `eval` tool. Reload OMP after changing the hooks.
 
 The tools manage their own marketplace and installation records. The agents
