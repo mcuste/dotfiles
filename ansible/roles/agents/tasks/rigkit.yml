@@ -91,13 +91,17 @@
   changed_when: false
   when: rigkit_install.changed or rigkit_enable.changed
 
-- name: Verify the user installation and commit message skill
+- name: Verify the user installation and required Rigkit skills
   ansible.builtin.assert:
     that:
       - active | length == 1
       - active[0].enabled | default(true)
       - plugin.version is version(rigkit_minimum, '>=', version_type='semver')
       - (plugin.installPath ~ '/skills/commit-message/SKILL.md') is file
+      - (plugin.installPath ~ '/skills/worktree/SKILL.md') is file
+      - (plugin.installPath ~ '/skills/herdr/SKILL.md') is file
+      - (plugin.installPath ~ '/skills/graphite/SKILL.md') is file
+      - (plugin.installPath ~ '/skills/delegate-worktree/SKILL.md') is file
   vars:
     inventory: "{{ agent_active_plugins.stdout | default(agent_plugins.stdout) | from_json }}"
     active: >-

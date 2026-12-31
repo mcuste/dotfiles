@@ -11,8 +11,6 @@
         mode: "0644"
       - path: ".claude/settings.json"
         mode: "0644"
-      - path: ".claude/skills/delegate-worktree"
-        source: "ansible/roles/agents/files/.omp/agent/skills/delegate-worktree"
       - path: ".claude/skills/plumbers-review"
         source: ".claude/skills/plumbers-review"
       - path: ".claude/statusline.sh"
@@ -25,7 +23,6 @@
         mode: "0644"
       - path: ".omp/agent/hooks/pre/bash-guardrails.ts"
         mode: "0644"
-      - path: ".omp/agent/skills/delegate-worktree"
       - path: ".omp/agent/skills/plumbers-review"
         source: ".claude/skills/plumbers-review"
 
@@ -54,3 +51,18 @@
     - not dotfiles_image_build
     - not ansible_check_mode
     - agent.cli != 'claude' or ansible_facts['system'] == 'Darwin'
+
+- name: Retire the standalone delegation links after verifying Rigkit
+  ansible.builtin.include_role:
+    name: managed_files
+    apply:
+      tags: [agents, rigkit]
+  vars:
+    managed_files_owner: agents
+    managed_files_state: absent
+    managed_files_entries:
+      - path: ".claude/skills/delegate-worktree"
+        source: "ansible/roles/agents/files/.omp/agent/skills/delegate-worktree"
+      - path: ".omp/agent/skills/delegate-worktree"
+  tags: [rigkit]
+  when: agents_state == 'absent' or (not dotfiles_image_build and not ansible_check_mode)

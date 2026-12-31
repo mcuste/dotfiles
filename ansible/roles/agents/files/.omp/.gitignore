@@ -9,9 +9,6 @@
 !agent/hooks/
 !agent/hooks/pre/
 !agent/hooks/pre/bash-guardrails.ts
-!agent/skills/
-!agent/skills/delegate-worktree/
-!agent/skills/delegate-worktree/SKILL.md
 !plugins/
 !plugins/package.json
 !plugins/bun.lock

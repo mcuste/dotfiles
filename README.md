@@ -90,16 +90,17 @@ Keep one installation of each tool under its declared manager.
 ## Delegate a feature from OMP or Claude Code
 
 Start either agent in a Herdr pane. Use `/skill:delegate-worktree` in OMP or
-`/delegate-worktree` in Claude Code. For example, ask: “Create a worktree and
-have a new Claude Code agent implement CSV export.” The worker defaults to OMP
-unless you name another agent.
+`/rigkit:delegate-worktree` in Claude Code. For example, ask: “Create a worktree
+and have a new Claude Code agent implement CSV export.” The worker defaults to
+OMP unless you name another agent.
 
-The Git role installs Worktrunk in both profiles. The agents role links the same
-skill into both clients. The skill starts the new branch at the current commit
-without copying uncommitted changes. A branch named `feature/export` in `app`
-gets a sibling checkout named `app.feature-export`.
+The Git role installs Worktrunk in both profiles. Rigkit keeps one worktree per
+stack and uses temporary worktrees for parallel tasks. It uses Graphite for
+`recogni` and `tensordyne` repositories. When Herdr is running, Rigkit shows
+each new or selected worktree in the sidebar without taking focus. Switching
+Graphite branches in the same worktree reuses its workspace.
 
-The new agent runs in its own Herdr sidebar workspace without taking focus.
+The current agent does the work unless you explicitly request delegation.
 Ask the original agent for progress or a review. Merging and cleanup each
 require an explicit request.
 
@@ -148,10 +149,11 @@ Handy keeps device and model settings and uses **§**.
 SSH key creation and GitHub enrollment remain manual. Reload OMP after changing
 Herdr integration.
 
-The agents role installs `rigkit@rigkit` (0.8.0 or newer) at user scope
+The agents role installs `rigkit@rigkit` (0.10.0 or newer) at user scope
 through the Claude Code and OMP marketplaces. Git needs SSH access to
-`mcuste/rigkit`. Image builds skip this authenticated step. To configure
-only Rigkit after installing the tools, run:
+`mcuste/rigkit`. Image builds skip this authenticated step. After verifying
+Rigkit, the role removes the old dotfiles-managed `delegate-worktree` links.
+To configure only Rigkit after installing the tools, run:
 
 ```sh
 just config personal headless --tags rigkit
