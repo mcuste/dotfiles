@@ -54,7 +54,7 @@ function containerReason(args) {
 }
 
 export function commandReason(name, args) {
-  if (["git", "jj", "gh", "gt"].includes(name)) return vcsReason(name, args);
+  if (["git", "wt", "gh", "gt"].includes(name)) return vcsReason(name, args);
   if (privileged.has(name)) return "privileged command execution";
   if (["eval", "source", "."].includes(name)) return "dynamic shell evaluation";
   if (partitioners.has(name)) return "disk partitioning";

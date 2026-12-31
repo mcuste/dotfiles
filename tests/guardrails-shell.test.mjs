@@ -12,26 +12,26 @@ function check(commands, ask) {
 test("read commands, quoted examples and comments are not operations", () => {
   check([
     "git branch --show-current && git worktree list | head -5",
-    "git symbolic-ref --short HEAD 2>/dev/null; jj bookmark list 2>&1",
+    "git symbolic-ref --short HEAD 2>/dev/null; wt list 2>&1",
     "env -u FOO git -C repo remote -v", "command -v sudo", "echo $(git status)",
     "sh -lc 'git log -1' 'git push'", "printf '%s' 'sudo rm -rf /' # git push",
     "cat <<'TEXT'\n$(sudo id)\ngit reset --hard\nTEXT", "cat <(git status)",
-    "gh pr create --dry-run --title 'git commit'", "jj git push --dry-run",
+    "gh pr create --dry-run --title 'git commit'", "gt submit --dry-run",
     "git log -1 &>/dev/null", "cat a | tee /dev/null", "rm -- -rf",
   ], false);
 });
 
 test("every command position is checked, not just the first word or first match", () => {
   check([
-    "echo ok; git commit -m x", "git status | (git push)", "git status && jj describe -m x",
+    "echo ok; git commit -m x", "git status | (git push)", "git status && gt modify -m x",
     "if true; then git branch -D old; fi", "for x in a b; do sudo echo $x; done",
-    "echo $(echo $(git reset --hard))", "var=$(jj new)", "cat <(git add .)",
+    "echo $(echo $(git reset --hard))", "var=$(wt merge)", "cat <(git add .)",
     "printf ok > >(sudo tee result)", "cat <<EOF\n$(git push)\nEOF", "echo `sudo id`",
-    "bash -lc 'sh -c \"git push\"'", "bash -s <<'SH'\njj commit -m x\nSH",
+    "bash -lc 'sh -c \"git push\"'", "bash -s <<'SH'\nwt remove topic\nSH",
     "env -u FOO -- /usr/bin/git add .", "command -- nohup git push", "timeout 10 git push",
     "rtk proxy git reset --hard", "printf names | xargs -n1 git add", "find . -exec git add {} \\;",
     "g'it' c\\ommit", "g\\it push", "eval 'git push'", "$command status", "git $action",
-    "git status >log", "jj log >>log", "echo x | tee output", "git status >\"$out\"",
+    "git status >log", "gt log >>log", "echo x | tee output", "git status >\"$out\"",
     "git status && (", "echo 'unterminated", "sh -c \"$program\"", "cat file | sh",
   ], true);
   const mixed = reasonsForApproval("git push && sudo id && sudo id");

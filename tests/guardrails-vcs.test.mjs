@@ -9,11 +9,11 @@ function reason(line) {
 
 test("Git inspection does not grant permission to change the same state", () => {
   for (const [read, write] of [
-    ["branch", "branch topic"],
+    ["branch", "branch -f topic HEAD"],
     ["branch -avv", "branch -M topic"],
     ["branch --list release/*", "branch -D release/1"],
     ["branch --contains HEAD", "branch --set-upstream-to origin/main"],
-    ["branch --show-current", "branch -- topic"],
+    ["branch --show-current", "branch --delete topic"],
     ["worktree list --porcelain", "worktree remove tmp"],
     ["remote -v", "remote add mirror path"],
     ["remote get-url origin", "remote set-url origin path"],
@@ -40,30 +40,38 @@ test("Git inspection does not grant permission to change the same state", () => 
   }
 });
 
-test("Jujutsu requires approval for changes, including local and nested commands", () => {
-  for (const [read, write] of [
-    ["-R tree --no-pager log -r @", "-R log describe -m note"],
-    ["--repository=tree status", "--repository tree commit"],
-    ["bookmark list -a", "bookmark set topic"],
-    ["git --no-pager remote list", "git remote add mirror path"],
-    ["op log", "op restore @-"],
-    ["operation show", "operation abandon @-"],
-    ["config get ui.editor", "config set --user ui.editor value"],
-    ["file show src/main", "file untrack src/main"],
-    ["workspace list", "workspace add tmp"],
-    ["resolve --list", "resolve"],
-    ["diff --stat", "unknown"],
-  ]) {
-    assert.equal(reason(`jj ${read}`), undefined, read);
-    assert.equal(reason(`jj ${write}`), "Jujutsu state change", write);
-  }
+test("local branch and checkout creation never grants resets or deletion", () => {
+  for (const command of [
+    "git branch topic", "git branch -- topic", "git branch --no-track topic HEAD",
+    "git worktree add ../topic topic", "git worktree add -b topic ../topic",
+    "git worktree add --no-track -b topic ../topic HEAD",
+    "wt list", "wt switch --no-cd --format=json topic",
+    "wt switch --create --no-cd --base=main --format=json topic",
+  ]) assert.equal(reason(command), undefined, command);
+  for (const command of [
+    "git branch topic --force HEAD", "git branch --no-track -D topic",
+    "git worktree add -B topic ../topic HEAD", "git worktree add ../topic -f",
+    "git worktree add -b topic ../topic --force", "git worktree prune",
+    "wt merge", "wt -C repo remove topic", "wt step commit", "wt switch --force topic",
+    "wt switch --create --yes topic", "wt switch --execute=cmd topic",
+  ]) assert.match(reason(command), /\S/, command);
+});
+
+test("Graphite inspection and tracking do not authorize commits, restacks or publication", () => {
+  for (const command of [
+    "gt log", "gt parent", "gt track --parent main", "gt checkout feature",
+    "gt sync --no-restack", "gt submit --branch feature --no-stack --dry-run",
+  ]) assert.equal(reason(command), undefined, command);
+  for (const command of [
+    "gt modify", "gt --cwd repo modify --commit", "gt m -c", "gt create -am note",
+    "gt restack", "gt sync --no-restack --force", "gt delete topic", "gt ss",
+    "gh pr merge", "gh pr edit 42 --title title", "gh pr ready",
+  ]) assert.match(reason(command), /\S/, command);
 });
 
 test("only a dry-run switch exempts publishing, not a value or positional argument", () => {
   for (const [command, option, expected] of [
     ["git push", "--push-option", "Git state change"],
-    ["jj -R tree git push", "--bookmark", "jj git push"],
-    ["jj submit", "--branch", "jj submit"],
     ["gt --cwd tree submit", "--title", "gt submit"],
     ["gh -R org/repo pr create", "--body", "gh pr create"],
     ["gh pr --repo=org/repo create", "-t", "gh pr create"],
@@ -85,10 +93,10 @@ test("config overrides, redirected output and dynamic control require approval",
   for (const line of [
     "git -c core.pager=custom log", "git --config-env=alias.test=VAR status",
     "git log --output result", "git diff --output=result", "git difftool -x command",
-    "jj --config-file file log", "jj log --config=ui.pager=custom", "jj diff --output=result",
   ]) assert.match(reason(line), /\S/, line);
   for (const [name, ...args] of [
-    ["git", null, "log"], ["git", "branch", null], ["jj", "git", null],
+    ["git", null, "log"], ["git", "branch", null], ["git", "worktree", "add", null],
+    ["wt", "switch", null], ["gt", null],
     ["gh", "pr", null], ["gt", "submit", null, "--dry-run"],
   ]) assert.match(vcsReason(name, args), /\S/, name);
   assert.equal(vcsReason("git", ["diff", "--", "--output", null]), undefined);

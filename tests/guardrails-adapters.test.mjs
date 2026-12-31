@@ -17,8 +17,9 @@ let onCall;
 register({ on(event, handler) { if (event === "tool_call") onCall = handler; } });
 const bash = (command) => ({ toolName: "bash", input: { command } });
 
-test("neither hook grants permission or prompts for read-only inspection", async () => {
-  for (const command of ["git worktree list", "python3 - <<'PY'\nprint(12)\nPY"]) {
+test("both hooks defer inspection and local creation to normal tool permissions", async () => {
+  for (const command of ["git worktree list", "git branch topic", "git worktree add ../topic topic",
+    "wt switch --create --no-cd --base=main --format=json topic", "python3 - <<'PY'\nprint(12)\nPY"]) {
     expect(claudeDecision(command)).toBe("");
     expect(await onCall(bash(command), { hasUI: false })).toBeUndefined();
   }
@@ -26,7 +27,8 @@ test("neither hook grants permission or prompts for read-only inspection", async
 });
 
 test("Claude asks and headless OMP blocks if approval is required", async () => {
-  for (const command of ["git worktree remove dir", "jj describe -m x", "bash -lc 'sudo id'",
+  for (const command of ["git worktree remove dir", "gt modify --commit", "wt merge", "wt remove topic",
+    "git commit -m x", "gt submit", "bash -lc 'sudo id'",
     "python3 - <<'PY'\nopen('x', 'w').write('data')\nPY", "git status && (", "rm -rf build"]) {
     const result = claudeDecision(command);
     expect(result.hookEventName).toBe("PreToolUse");
@@ -38,7 +40,7 @@ test("Claude asks and headless OMP blocks if approval is required", async () => 
 });
 
 test("interactive OMP asks once for the complete command and respects the answer", async () => {
-  const command = "git status && jj git push && sudo id";
+  const command = "git status && git push && sudo id";
   for (const answer of [true, false]) {
     const prompts = [];
     const ctx = { hasUI: true, ui: { confirm: async (_, text) => { prompts.push(text); return answer; } } };
