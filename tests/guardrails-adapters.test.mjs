@@ -4,14 +4,22 @@ import { fileURLToPath } from "node:url";
 import register from "../ansible/roles/agents/files/.omp/agent/hooks/pre/bash-guardrails.ts";
 
 const claude = fileURLToPath(new URL("../ansible/roles/agents/files/.claude/hooks/bash-guardrails.js", import.meta.url));
-function claudeDecision(command) {
+function claudeDecision(command, disableGuardrails, agentId) {
   const result = spawnSync("node", [claude], {
-    input: JSON.stringify({ tool_input: { command } }), encoding: "utf8",
+    env: { ...process.env, CLAUDE_DISABLE_GUARDRAILS: disableGuardrails },
+    input: JSON.stringify({ agent_id: agentId, tool_input: { command } }), encoding: "utf8",
   });
   expect(result.status).toBe(0);
   expect(result.stderr).toBe("");
   return result.stdout && JSON.parse(result.stdout).hookSpecificOutput;
 }
+
+test("Claude skips only the local Bash check on explicit session opt-out", () => {
+  expect(claudeDecision("git push", "1")).toBe("");
+  expect(claudeDecision("git push", "1", "worker")).toBe("");
+  expect(claudeDecision("git push", "0").permissionDecision).toBe("ask");
+  expect(claudeDecision("git push", "true").permissionDecision).toBe("ask");
+});
 
 let onCall;
 register({ on(event, handler) { if (event === "tool_call") onCall = handler; } });

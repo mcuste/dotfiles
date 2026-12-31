@@ -176,6 +176,10 @@ and worktree creation uses normal tool permissions. The hooks ask before
 commits, pushes, Worktrunk merges and removals. They do not sandbox scripts or
 cover OMP's separate `eval` tool. Reload OMP after changing the hooks.
 
+Run `CLAUDE_DISABLE_GUARDRAILS=1 claude` to skip the local Bash approval
+checks for that session and its subagents. Claude Code still applies its
+permissions and other hooks. Do not export the variable in your shell profile.
+
 The tools manage their own marketplace and installation records. The agents
 role seeds OMP's `package.json` and `bun.lock` without overwriting local
 copies. The tracked `omp-plugins.lock.json` records expected versions.
