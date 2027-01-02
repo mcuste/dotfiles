@@ -94,16 +94,28 @@ EOF
     start_sunshine
 }
 
+# By default, any device on the network can open the page that sets the first password.
+limit_web_ui() {
+    if grep -qsE '^[[:space:]]*origin_web_ui_allowed[[:space:]]*=[[:space:]]*pc[[:space:]]*$' "$config_file"; then
+        return
+    fi
+    # Sunshine reads the setting only when it starts.
+    if is_running; then
+        stop_sunshine
+    fi
+    mkdir -p "$(dirname "$config_file")"
+    touch "$config_file"
+    local other_settings
+    other_settings="$(grep -vE '^[[:space:]]*origin_web_ui_allowed[[:space:]]*=' "$config_file" || true)"
+    printf '%s\n' "origin_web_ui_allowed = pc" ${other_settings:+"$other_settings"} >"$config_file"
+}
+
 service_on() {
     if ! command -v sunshine >/dev/null; then
         echo "Sunshine is not installed. Run: just apply personal desktop --tags desktop_apps" >&2
         return 1
     fi
-    # By default, any device on the network can open the page that sets the first password.
-    if [[ ! -e "$config_file" ]]; then
-        mkdir -p "$(dirname "$config_file")"
-        echo "origin_web_ui_allowed = pc" >"$config_file"
-    fi
+    limit_web_ui
     start_sunshine
     if needs_setup; then
         guide_setup
