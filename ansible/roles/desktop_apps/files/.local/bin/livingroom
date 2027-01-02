@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+
+# Use this Mac on the living room TV through Sunshine and Moonlight.
+#
+# Usage: livingroom [command]
+#   (none)  switch between the TV and the desk
+#   tv      show one desktop for the TV, and start Sunshine if needed
+#   desk    restore the desk displays, and leave Sunshine running
+#   on      start Sunshine; the first run guides the setup
+#   off     stop Sunshine and restore the desk displays
+#   status  show the service and display state
+
+set -euo pipefail
+
+web_ui="https://localhost:47990"
+config_file="$HOME/.config/sunshine/sunshine.conf"
+
+is_running() {
+    pgrep -qx sunshine
+}
+
+start_sunshine() {
+    is_running || brew services run sunshine >/dev/null
+    for _ in {1..30}; do
+        curl -sk --max-time 2 -o /dev/null "$web_ui" && return
+        sleep 0.5
+    done
+    echo "Sunshine did not start. Check: brew services info sunshine" >&2
+    return 1
+}
+
+stop_sunshine() {
+    brew services stop sunshine >/dev/null
+}
+
+# The caffeinate process exists only while the TV display is on.
+is_on_tv() {
+    is_running && pgrep -qf "^caffeinate -dis -w $(pgrep -nx sunshine)$"
+}
+
+# Sunshine redirects to /welcome until a login exists.
+needs_setup() {
+    [[ "$(curl -sk --max-time 5 -o /dev/null -w '%{redirect_url}' "$web_ui/")" == */welcome ]]
+}
+
+# The session scope makes macOS drop the mirroring at logout.
+show_one_desktop() {
+    swift - <<'SWIFT'
+import CoreGraphics
+import Foundation
+
+var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+var count: UInt32 = 0
+guard CGGetActiveDisplayList(16, &ids, &count) == .success else { exit(1) }
+let main = CGMainDisplayID()
+let others = ids.prefix(Int(count)).filter { $0 != main }
+if others.isEmpty { exit(0) }
+
+var config: CGDisplayConfigRef?
+guard CGBeginDisplayConfiguration(&config) == .success else { exit(1) }
+for display in others where CGConfigureDisplayMirrorOfDisplay(config, display, main) != .success {
+    CGCancelDisplayConfiguration(config)
+    exit(1)
+}
+guard CGCompleteDisplayConfiguration(config, .forSession) == .success else { exit(1) }
+SWIFT
+}
+
+restore_displays() {
+    swift -e 'import CoreGraphics; CGRestorePermanentDisplayConfiguration()'
+}
+
+guide_setup() {
+    cat <<EOF
+First setup. Sunshine opens in the browser. The certificate warning is normal.
+
+  1. Allow Screen Recording, Accessibility and Local Network when macOS asks.
+  2. Set a strong password in the browser, then sign in.
+  3. On the TV, open Moonlight and choose this Mac.
+  4. Enter the PIN from the TV on the PIN page: $web_ui/pin
+
+EOF
+    trap 'stop_sunshine; exit 130' INT TERM
+    open "$web_ui/welcome"
+    read -r -p "Press Enter when the TV is paired. " || true
+    trap - INT TERM
+    if needs_setup; then
+        echo "Sunshine has no password yet. Run livingroom again to finish." >&2
+        stop_sunshine
+        return 1
+    fi
+    # New macOS permissions apply only after a restart.
+    stop_sunshine
+    start_sunshine
+}
+
+service_on() {
+    if ! command -v sunshine >/dev/null; then
+        echo "Sunshine is not installed. Run: just apply personal desktop --tags desktop_apps" >&2
+        return 1
+    fi
+    # By default, any device on the network can open the page that sets the first password.
+    if [[ ! -e "$config_file" ]]; then
+        mkdir -p "$(dirname "$config_file")"
+        echo "origin_web_ui_allowed = pc" >"$config_file"
+    fi
+    start_sunshine
+    if needs_setup; then
+        guide_setup
+    fi
+    echo "Sunshine is on. Run 'livingroom off' to stop it."
+}
+
+service_off() {
+    if is_running; then
+        stop_sunshine
+    fi
+    restore_displays
+    echo "Sunshine is off. The desk displays are restored."
+}
+
+display_tv() {
+    service_on
+    if is_on_tv; then
+        echo "The TV display is already on."
+        return
+    fi
+    if ! show_one_desktop; then
+        echo "Could not mirror the displays. The TV shows only the main display." >&2
+    fi
+    nohup caffeinate -dis -w "$(pgrep -nx sunshine)" >/dev/null 2>&1 &
+    echo "TV display is on. Open Moonlight on the TV and choose Desktop."
+}
+
+display_desk() {
+    if is_on_tv; then
+        pkill -f "^caffeinate -dis -w $(pgrep -nx sunshine)$"
+    fi
+    restore_displays
+    echo "The desk displays are restored."
+    if is_running; then
+        echo "Sunshine is still on. Run 'livingroom off' to stop it."
+    fi
+}
+
+show_status() {
+    if is_running; then echo "service: on"; else echo "service: off"; fi
+    if is_on_tv; then echo "display: tv"; else echo "display: desk"; fi
+}
+
+case "${1:-toggle}" in
+    toggle) if is_on_tv; then display_desk; else display_tv; fi ;;
+    tv) display_tv ;;
+    desk) display_desk ;;
+    on) service_on ;;
+    off) service_off ;;
+    status) show_status ;;
+    -h | --help) sed -n '3,11s/^# \{0,1\}//p' "$0" ;;
+    *)
+        echo "Usage: livingroom [tv|desk|on|off|status]" >&2
+        exit 2
+        ;;
+esac

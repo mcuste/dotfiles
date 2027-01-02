@@ -231,14 +231,26 @@ The default Kanata Hyper key needs no changes for these bindings.
 
 ### Sunshine
 
-Sunshine streams this Mac to Moonlight, for example on a TV. Personal desktops only.
+Sunshine streams this Mac to Moonlight on the TV. Personal desktops only.
 It does not start at login.
 
 1. Run `just apply personal desktop --tags desktop_apps`.
-2. Start it with `brew services run sunshine`. Stop it with `brew services stop sunshine`.
-3. Allow Screen Recording, Accessibility and Local Network access when macOS asks.
-4. Open `https://localhost:47990` and set a strong password.
-5. Choose the Mac in Moonlight and enter its PIN on the Sunshine page.
+2. Run `livingroom on`. The first run guides the macOS permissions, password and pairing.
+3. Run `livingroom` to switch to the TV. In Moonlight, choose the Mac, then **Desktop**.
+4. Run `livingroom` again to switch back to the desk.
+5. Run `livingroom off` to stop Sunshine.
+
+| Command             | Action                                                   |
+| ------------------- | -------------------------------------------------------- |
+| `livingroom`        | Switch between the TV and the desk                       |
+| `livingroom tv`     | Show one desktop for the TV; start Sunshine if needed    |
+| `livingroom desk`   | Restore the desk displays; leave Sunshine running        |
+| `livingroom on`     | Start Sunshine                                           |
+| `livingroom off`    | Stop Sunshine and restore the desk displays              |
+| `livingroom status` | Show the service and display state                       |
+
+For the TV, all displays mirror the main one and the Mac stays awake.
+Its own screens keep showing the desktop.
 
 Keep `~/.config/sunshine` out of this repository. It holds the login and pairing keys.
 Moonlight does not forward the Command key. Use Right Option instead.
