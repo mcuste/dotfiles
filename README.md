@@ -253,6 +253,7 @@ For the TV, all displays mirror the main one and the Mac stays awake.
 Its own screens keep showing the desktop.
 
 Keep `~/.config/sunshine` out of this repository. It holds the login and pairing keys.
+A Sunshine update can reset the macOS permissions. `livingroom` then asks for them again.
 Moonlight does not forward the Command key. Use Right Option instead.
 
 ## Images

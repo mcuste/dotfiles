@@ -14,6 +14,8 @@ set -euo pipefail
 
 web_ui="https://localhost:47990"
 config_file="$HOME/.config/sunshine/sunshine.conf"
+log_file="$HOME/.config/sunshine/sunshine.log"
+settings_url="x-apple.systempreferences:com.apple.preference.security"
 
 is_running() {
     pgrep -qx sunshine
@@ -70,28 +72,60 @@ restore_displays() {
     swift -e 'import CoreGraphics; CGRestorePermanentDisplayConfiguration()'
 }
 
-guide_setup() {
-    cat <<EOF
-First setup. Sunshine opens in the browser. The certificate warning is normal.
+# Sunshine starts a new log and checks the permission on every start.
+has_screen_access() {
+    ! grep -qs "No screen capture permission" "$log_file"
+}
 
-  1. Allow Screen Recording, Accessibility and Local Network when macOS asks.
-  2. Set a strong password in the browser, then sign in.
-  3. On the TV, open Moonlight and choose this Mac.
-  4. Enter the PIN from the TV on the PIN page: $web_ui/pin
+wait_for_enter() {
+    if ! read -r -p "$1"; then
+        echo
+        echo "Setup stopped. Run 'livingroom on' to continue." >&2
+        stop_sunshine
+        exit 1
+    fi
+}
+
+guide_permissions() {
+    cat <<EOF
+Sunshine needs two macOS permissions. System Settings opens for each one.
+Turn on "sunshine" in the list. If it is missing, click +, press Cmd+Shift+G and enter:
+
+  $(brew --prefix)/opt/sunshine/bin/sunshine
 
 EOF
-    trap 'stop_sunshine; exit 130' INT TERM
-    open "$web_ui/welcome"
-    read -r -p "Press Enter when the TV is paired. " || true
-    trap - INT TERM
-    if needs_setup; then
-        echo "Sunshine has no password yet. Run livingroom again to finish." >&2
-        stop_sunshine
-        return 1
-    fi
-    # New macOS permissions apply only after a restart.
+    open "$settings_url?Privacy_ScreenCapture"
+    wait_for_enter "1/2 Screen Recording: press Enter when it is on. "
+    open "$settings_url?Privacy_Accessibility"
+    wait_for_enter "2/2 Accessibility, for the mouse and keyboard: press Enter when it is on. "
+    # New permissions apply only after a restart.
     stop_sunshine
     start_sunshine
+    until has_screen_access; do
+        open "$settings_url?Privacy_ScreenCapture"
+        wait_for_enter "Screen Recording is still off. Turn it on, then press Enter. "
+        stop_sunshine
+        start_sunshine
+    done
+    echo "Screen Recording works."
+}
+
+guide_login() {
+    echo "Set a strong password in the browser. The certificate warning is normal."
+    open "$web_ui/welcome"
+    while needs_setup; do
+        wait_for_enter "Press Enter when the password is set. "
+    done
+    cat <<EOF
+
+Pair the TV:
+  1. Sign in to $web_ui/pin
+  2. On the TV, open Moonlight and choose this Mac.
+  3. Enter the PIN from the TV on that page.
+
+EOF
+    open "$web_ui/pin"
+    wait_for_enter "Press Enter when the TV is paired. "
 }
 
 # By default, any device on the network can open the page that sets the first password.
@@ -117,9 +151,15 @@ service_on() {
     fi
     limit_web_ui
     start_sunshine
-    if needs_setup; then
-        guide_setup
+    # Do not leave Sunshine running after an interrupted setup.
+    trap 'stop_sunshine; exit 130' INT TERM
+    if ! has_screen_access; then
+        guide_permissions
     fi
+    if needs_setup; then
+        guide_login
+    fi
+    trap - INT TERM
     echo "Sunshine is on. Run 'livingroom off' to stop it."
 }
 
