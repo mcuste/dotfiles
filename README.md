@@ -229,33 +229,6 @@ The default Kanata Hyper key needs no changes for these bindings.
 | Hyper + R | Move the focused window to the right half of its display                       |
 | Hyper + S | Open or focus Slack if installed                                               |
 
-### Sunshine
-
-Sunshine streams this Mac to Moonlight on the TV. Personal desktops only.
-It does not start at login.
-
-1. Run `just apply personal desktop --tags desktop_apps`.
-2. Run `livingroom on`. The first run guides the macOS permissions, password and pairing.
-3. Run `livingroom` to switch to the TV. In Moonlight, choose the Mac, then **Desktop**.
-4. Run `livingroom` again to switch back to the desk.
-5. Run `livingroom off` to stop Sunshine.
-
-| Command             | Action                                                   |
-| ------------------- | -------------------------------------------------------- |
-| `livingroom`        | Switch between the TV and the desk                       |
-| `livingroom tv`     | Show one desktop for the TV; start Sunshine if needed    |
-| `livingroom desk`   | Restore the desk displays; leave Sunshine running        |
-| `livingroom on`     | Start Sunshine                                           |
-| `livingroom off`    | Stop Sunshine and restore the desk displays              |
-| `livingroom status` | Show the service and display state                       |
-
-For the TV, all displays mirror the main one and the Mac stays awake.
-Its own screens keep showing the desktop.
-
-Keep `~/.config/sunshine` out of this repository. It holds the login and pairing keys.
-A Sunshine update can reset the macOS permissions. `livingroom` then asks for them again.
-Moonlight does not forward the Command key. Use Right Option instead.
-
 ## Images
 
 For a local Tart VM, run `just vm-build work headless` and `just vm-run`.

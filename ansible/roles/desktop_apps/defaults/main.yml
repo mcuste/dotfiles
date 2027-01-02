@@ -1,10 +1,7 @@
 ---
 desktop_apps_state: present
-desktop_apps_common_formulae:
+desktop_apps_formulae:
   - openai/tools/tart
-desktop_apps_personal_formulae:
-  - lizardbyte/homebrew/sunshine
-desktop_apps_formulae: "{{ desktop_apps_common_formulae + (desktop_apps_personal_formulae if dotfiles_profile == 'personal' else []) }}"
 # Tapped dependencies of the formulae above that Homebrew must trust to load.
 desktop_apps_trusted_formulae:
   - openai/tools/softnet
