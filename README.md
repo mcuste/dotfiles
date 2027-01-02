@@ -229,6 +229,20 @@ The default Kanata Hyper key needs no changes for these bindings.
 | Hyper + R | Move the focused window to the right half of its display                       |
 | Hyper + S | Open or focus Slack if installed                                               |
 
+### Sunshine
+
+Sunshine streams this Mac to Moonlight, for example on a TV. Personal desktops only.
+It does not start at login.
+
+1. Run `just apply personal desktop --tags desktop_apps`.
+2. Start it with `brew services run sunshine`. Stop it with `brew services stop sunshine`.
+3. Allow Screen Recording, Accessibility and Local Network access when macOS asks.
+4. Open `https://localhost:47990` and set a strong password.
+5. Choose the Mac in Moonlight and enter its PIN on the Sunshine page.
+
+Keep `~/.config/sunshine` out of this repository. It holds the login and pairing keys.
+Moonlight does not forward the Command key. Use Right Option instead.
+
 ## Images
 
 For a local Tart VM, run `just vm-build work headless` and `just vm-run`.
